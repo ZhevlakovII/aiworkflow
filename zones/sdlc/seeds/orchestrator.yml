@@ -1,0 +1,5 @@
+delegate: strict
+writes: [".workflow/**"]
+zones: [sdlc]
+lock: orchestrator
+handoff: narrow

@@ -28,6 +28,11 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import {
+  sdlcBeginPrelude,
+  sdlcPredecessorsBlock,
+  type SdlcBeginCommand,
+} from "../zones/sdlc/begin-gate.ts";
 import { criticSeverity } from "../design/design-stage.ts";
 import {
   criticOptInFromTaskText,
@@ -126,6 +131,22 @@ function blocked(stderr: string): JudgeCliOutput {
   return { stdout: "", stderr, exitCode: 1 };
 }
 
+type SdlcBeginGate =
+  | { mode: "block"; output: JudgeCliOutput }
+  | { mode: "legacy" }
+  | { mode: "sdlc"; stages: readonly string[] };
+
+function applySdlcBeginPrelude(
+  deps: JudgeCliDeps,
+  taskText: string,
+  command: SdlcBeginCommand,
+): SdlcBeginGate {
+  const prelude = sdlcBeginPrelude(deps, taskText, command);
+  if (prelude.kind === "blocked") return { mode: "block", output: blocked(prelude.reason) };
+  if (prelude.kind === "legacy") return { mode: "legacy" };
+  return { mode: "sdlc", stages: prelude.profile.stages };
+}
+
 function resolveTask(
   deps: JudgeCliDeps,
   taskArg: string,
@@ -212,6 +233,8 @@ function runDesignBegin(deps: JudgeCliDeps, taskArg: string): JudgeCliOutput {
   const { taskPath, taskText, ck12 } = resolved;
   const stageErr = requireTaskStage(taskText, "design-begin", "design");
   if (stageErr) return stageErr;
+  const sdlc = applySdlcBeginPrelude(deps, taskText, "design-begin");
+  if (sdlc.mode === "block") return sdlc.output;
   const criticOptIn = criticOptInFromTaskText(taskText);
   append(deps, ck12, DESIGN_STAGE, {
     type: "design-begin",
@@ -431,6 +454,8 @@ function runScaffoldBegin(deps: JudgeCliDeps, taskArg: string): JudgeCliOutput {
   const { taskPath, taskText, ck12 } = resolved;
   const stageErr = requireTaskStage(taskText, "scaffold-begin", "scaffold");
   if (stageErr) return stageErr;
+  const sdlcGate = applySdlcBeginPrelude(deps, taskText, "scaffold-begin");
+  if (sdlcGate.mode === "block") return sdlcGate.output;
   // New generation: scaffold is retired — refuse, no fake journal.
   if (isSpecRoadmapGeneration(taskText)) {
     return blocked(
@@ -445,7 +470,15 @@ function runScaffoldBegin(deps: JudgeCliDeps, taskArg: string): JudgeCliOutput {
   }
   const zoneBlock = checkJudgeZoneExclusive(deps, "scaffold-begin");
   if (zoneBlock) return zoneBlock;
-  if (!hasDesignLock(deps, ck12)) {
+  if (sdlcGate.mode === "sdlc") {
+    const pred = sdlcPredecessorsBlock(
+      sdlcGate.stages,
+      "scaffold-begin",
+      hasDesignLock(deps, ck12),
+      hasRoadmapDoneOk(deps, ck12),
+    );
+    if (pred) return blocked(`${pred} (ck12=${ck12})`);
+  } else if (!hasDesignLock(deps, ck12)) {
     return blocked(`scaffold-begin blocked: no design-lock in design journal (ck12=${ck12})`);
   }
   append(deps, ck12, SCAFFOLD_STAGE, {
@@ -484,6 +517,8 @@ function runRoadmapBegin(deps: JudgeCliDeps, taskArg: string): JudgeCliOutput {
   const { taskPath, taskText, ck12 } = resolved;
   const stageErr = requireTaskStage(taskText, "roadmap-begin", "roadmap");
   if (stageErr) return stageErr;
+  const sdlcGate = applySdlcBeginPrelude(deps, taskText, "roadmap-begin");
+  if (sdlcGate.mode === "block") return sdlcGate.output;
   // Fail-closed: only for spec-roadmap generation (legacy → refuse).
   if (!isSpecRoadmapGeneration(taskText)) {
     return blocked(
@@ -492,7 +527,15 @@ function runRoadmapBegin(deps: JudgeCliDeps, taskArg: string): JudgeCliOutput {
   }
   const zoneBlock = checkJudgeZoneExclusive(deps, "roadmap-begin");
   if (zoneBlock) return zoneBlock;
-  if (!hasDesignLock(deps, ck12)) {
+  if (sdlcGate.mode === "sdlc") {
+    const pred = sdlcPredecessorsBlock(
+      sdlcGate.stages,
+      "roadmap-begin",
+      hasDesignLock(deps, ck12),
+      hasRoadmapDoneOk(deps, ck12),
+    );
+    if (pred) return blocked(`${pred} (ck12=${ck12})`);
+  } else if (!hasDesignLock(deps, ck12)) {
     return blocked(`roadmap-begin blocked: no design-lock in design journal (ck12=${ck12})`);
   }
   append(deps, ck12, ROADMAP_STAGE, {
@@ -536,11 +579,21 @@ function runExecuteBegin(deps: JudgeCliDeps, taskArg: string): JudgeCliOutput {
   const { taskPath, taskText, ck12 } = resolved;
   const stageErr = requireTaskStage(taskText, "execute-begin", "execute");
   if (stageErr) return stageErr;
+  const sdlcGate = applySdlcBeginPrelude(deps, taskText, "execute-begin");
+  if (sdlcGate.mode === "block") return sdlcGate.output;
   const zoneBlock = checkJudgeZoneExclusive(deps, "execute-begin");
   if (zoneBlock) return zoneBlock;
 
   const newGen = isSpecRoadmapGeneration(taskText);
-  if (newGen) {
+  if (sdlcGate.mode === "sdlc") {
+    const pred = sdlcPredecessorsBlock(
+      sdlcGate.stages,
+      "execute-begin",
+      hasDesignLock(deps, ck12),
+      hasRoadmapDoneOk(deps, ck12),
+    );
+    if (pred) return blocked(`${pred} (ck12=${ck12})`);
+  } else if (newGen) {
     // spec-roadmap: design-lock + roadmap-done ok; never require/fake scaffold-done.
     if (!hasDesignLock(deps, ck12)) {
       return blocked(`execute-begin blocked: no design-lock in design journal (ck12=${ck12})`);

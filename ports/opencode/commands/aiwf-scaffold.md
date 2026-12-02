@@ -1,13 +1,17 @@
 ---
-description: "Scaffold-стадия (legacy): только sp-adr + lever; новый путь — /aiwf-roadmap"
+description: "Scaffold-стадия (legacy, sp-adr): scaffold_session; не default path"
 ---
 
-**Legacy only.** На `generation: spec-roadmap` используй `/aiwf-roadmap` (`roadmap_session` + `roadmapper`). `scaffold_session` отказывает на new generation.
+> Опциональный алиас. Требует zone `sdlc` в `.workflow/orchestrator.yml` + `.workflow/flow.yml` (project install: `--with-sdlc`).
 
-Scaffold остаётся для legacy `generation: sp-adr` (или absent) **с** рычагом scaffold on:
+**Legacy.** На `generation: spec-roadmap` тула отказывает — используй roadmap из профиля, если он есть.
+
+1. Прочитай `.workflow/orchestrator.yml` и `.workflow/flow.yml`; резолвь профиль.
+2. Если `scaffold` **нет** в стадиях профиля (типично) — **стоп**, если нет явного legacy lever / `sp-adr`.
+3. Иначе:
 
 ```
 scaffold_session(step="begin"|"check"|"done", task="<task-file>")
 ```
 
-Поток: `begin` → spawn native `scaffolder` → `check` → `done` → `gated_commit(task=...)`.
+Контекст: $ARGUMENTS

@@ -9,7 +9,7 @@ import {
   resolveHomeAgentDir,
   headModelsPath,
   headConfigPath,
-} from "../ports/omp/tools/_lib/aiwf_head.ts";
+} from "./head/aiwf_head.ts";
 
 const args = process.argv.slice(2);
 const cmd = args[0] || "ensure";

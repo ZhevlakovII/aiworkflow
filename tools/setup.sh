@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # setup.sh - thin delegate to node tools/aiwf.ts setup (linux/macos).
-# Maps --yes/-y to --mode yolo. Live flavors: omp|opencode|cursor|dsh|all (no claude/codex/both).
+# Maps --yes/-y to --mode yolo. Live flavors: opencode|cursor|all (retired: omp/dsh/claude/codex/both).
 set -euo pipefail
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
 CLI="$SCRIPT_DIR/aiwf.ts"

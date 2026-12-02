@@ -1,6 +1,8 @@
 # Статус (2026-11)
 
-**Core + flow + ограничения** для OMP / Cursor / OpenCode: **закрыты** (2026-11-06). **DSH (P0):** `ports/dsh/` Cordis-плагин + `install-dsh` + `dshGuardDecision` (2026-11-09, execute-ports-dsh-p0). **DSH (P1):** merge + ast-index discovery + telemetry + `setup -Flow all` включает dsh (execute-ports-dsh-p1, 2026-11-09). **DSH (P2):** plan/synthesize/archive_spec + queue-runner + WATCHDOG doc + fan-out unsupported (execute-ports-dsh-p2, 2026-11-09). Лайв-смоки = install в consumer → пробы (см. `.workflow/ledger/core-flow-complete-2026-11-06.md`, smoke Forza `.workflow/ledger/smoke-live-omp-forza-2026-11-08.md`, smoke FinManage OMP+Cursor `.workflow/ledger/smoke-live-omp-cursor-finmanage-2026-11-09.md`).
+**Project zones + configurable orchestrator** (OpenCode-first, P1–P5): **landed 2026-11-28** — global orchestrator shell, zone pack `sdlc`, thin `ports/opencode/AGENTS.md`, docs refresh. **Cursor skills parity landed 2026-12-02** (thin lead rule, zone+profile skills, `--with-sdlc`). **Context cleanup 2026-12-02:** live installer = `opencode` + `cursor` only; `ports/omp|dsh|claude` emptied (RETIRED stubs); shared head → `tools/head/`.
+
+**Core + flow + ограничения** для OMP / Cursor / OpenCode (pre-zones): **закрыты** (2026-11-06). **DSH (P0):** `ports/dsh/` Cordis-плагин + `install-dsh` + `dshGuardDecision` (2026-11-09, execute-ports-dsh-p0). **DSH (P1):** merge + ast-index discovery + telemetry + `setup -Flow all` включает dsh (execute-ports-dsh-p1, 2026-11-09). **DSH (P2):** plan/synthesize/archive_spec + queue-runner + WATCHDOG doc + fan-out unsupported (execute-ports-dsh-p2, 2026-11-09). Лайв-смоки = install в consumer → пробы (см. `.workflow/ledger/core-flow-complete-2026-11-06.md`, smoke Forza `.workflow/ledger/smoke-live-omp-forza-2026-11-08.md`, smoke FinManage OMP+Cursor `.workflow/ledger/smoke-live-omp-cursor-finmanage-2026-11-09.md`).
 
 ## Заземлилось
 
@@ -10,11 +12,10 @@
 | Стадия scaffold | **retired** на `generation: spec-roadmap`; legacy + lever only; `scaffolder` не default mid |
 | Стадия roadmap (Phase 1, 2026-11-13) | Named judge stage; `roadmap-begin`/`done`; `roadmap_session` + `roadmapper`; execute-begin требует roadmap-done на new gen; gate second axis spec↔roadmap |
 | Generation cutover | Exclusive `generation: spec-roadmap` vs absent/`sp-adr`; design-lock без product ADR на new gen |
-| Session write protected (SWP) | command-hook: deny Write/Edit на защищённые stage-пути |
-| Lead freeze (execute-open) | заморозка правок operator, пока открыта стадия execute |
+| Light containment (2026-11-28) | missing orchestrator → empty hooks; SWP/freeze off (sdlc); create-only + rails + zone-check + PROTECTED + repo-bounded `rm -rf` / PS `-Recurse -Force`; GIT_MUT = commit\|push\|merge\|reset\|clean |
 | Маркер `by:judge` | mutual exclusion: begin без legacy-зоны; grants apply на входе judge |
-| Path + bash bridge | адаптеры нормализуют тулы; bash/PS → core `ompGuardDecision` / `opencodeGuardDecision` до regex-хвостов харнесса |
-| Shell SWP / freeze | redirect-таргеты bash/PS под SWP/freeze |
+| Path + bash bridge | адаптеры нормализуют тулы; bash/PS → core guard decision до regex-хвостов харнесса |
+| Task create-only | overwrite existing `.workflow/tasks/*.md` denied (always-on) |
 | Design C B-track | `design_session` / `execute_session` + judge + attribution fail-closed (OMP) |
 | Domain roles collapse (phase 1) | Шесть `*-developer` убраны из канона; default execute = `executor`; zonemap optional, not seeded (2026-11-09) |
 | Flow opt-in + contract-key | plan/scaffold default off; ck12 strip id/supersedes/stage + binds; judge stage MISROUTE parity (2026-11-09) |
@@ -29,9 +30,13 @@
 | PS stderr capture + roles skip (2026-11-12) | Flavor installers: `2>&1` node capture under EAP Continue, throw only on exit≠0 (NativeCommandError fix); setup_roles `s`=keep-current + `--defaults` fills only empty roles |
 | Harness-protected vendor + Enter keep (2026-11-13) | `install-runtime` vendors `tools/harness-protected.ts` + rewrites clone-relative imports under dest; `setup_roles` Enter keeps non-empty modelRoles (even NOT in models.yml); `models.yml.example` xai-oauth stub matches machine-head seed ids |
 | Harness re-vendor + keep harden + Cursor soft-skip (2026-11-13) | After tools mirror, `vendor-harness` restores `dest/tools/harness-protected.ts` (install + install-opencode sh/ps1); smoke wipe+re-vendor; `setup_roles` keep tokens `s/skip/k/keep` + unknown keeps non-empty cur; setup soft-skips Cursor when PATH/app absent |
-
-
-
+| OMP models.yml mirror + setup_roles 0=skip (2026-11-13) | Shared→agent non-authoritative `models.yml` mirror on ensure/persist + soft restore-if-absent; `setup_roles` menu `0) keep/skip` + prompt/help |
+| Quality_gate + live docs ↔ roadmap spine (2026-11-13) | *(historical)* global spine alignment — **superseded** для product default orchestrator+zone (2026-11-28) |
+| Project zones + orchestrator (2026-11-28) | `core/src/orchestrator/`, zone `sdlc`, seeds, OpenCode thin AGENTS, dogfood `.workflow/*.yml`; smoke `.workflow/ledger/smoke-project-zones-orchestrator-2026-11-28.md` |
+| OpenCode live rollout (2026-12-02) | Install копирует primary `agents/aiwf.md`; `mergeOpencodeJson` заменяет `permission.bash` целиком (без stale deny); старый global tree — wipe+reinstall оркестратором после патча; ledger `opencode-flow-rollout-2026-12-02` |
+| Cursor flow parity (2026-12-02) | Thin lead protocol; skills zone+profile (нет глобального spine); install **заменяет** `rules/aiwf-lead.mdc`; project `--with-sdlc` сеет `orchestrator.yml`/`flow.yml`; ledger `cursor-flow-parity-2026-12-02`. Live reinstall — оркестратор после патча |
+| OpenCode project dogfood + docs cutover (2026-12-02) | Project install `--target . --with-sdlc` в product repo; docs/AGENTS/README/INSTALL → project-local flow model; git track `orchestrator.yml`/`flow.yml`; publish WL + `zones/`; **полный publish отложен** до green-light policy gate (`core/test/cursor-port.test.ts`) / явного operator run (Cursor SRC landed `2b244df`); ledger `docs-opencode-dogfood-2026-12-02` |
+| OMP queue_batch retire (2026-12-02) | Удалены `tools/queue_batch*`; `queue-rpc-cli` fail-closed; адаптеры `omp`/`dsh`/`claude` — RETIRED stubs; без `.omp/` импортов в `tools/`; ledger `retire-omp-queue-2026-12-02` |
 
 Указатели: `.workflow/ledger/b-track-status-2026-10-30.md`, `layout-agents-cleanup-2026-11-02.md`, `core-ports-finish-2026-11-06.md`, `flow-rollout-composer-2026-11-10.md`, `cursor-omp-model-align-2026-11-10.md`, `plan-strong-model-modelroles-2026-11-10.md`, `wave-b-installers-vendor-2026-11-11.md`, `wave-c-bootstrap-docs-2026-11-11.md`.
 

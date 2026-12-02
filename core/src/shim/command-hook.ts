@@ -45,6 +45,11 @@ import {
   resolveActor,
   resolveInteractive,
 } from "../wiring/policy-source.ts";
+import {
+  LEGACY_HOOK_BINDINGS,
+  resolveHookBindings,
+  type HookBindings,
+} from "../orchestrator/bindings.ts";
 
 // ---------------------------------------------------------------------------
 // Normalized input/output (harness-agnostic core of the shim)
@@ -101,6 +106,12 @@ export interface HookDeps {
    * Production default `anyOpenExecuteStage(cwd)` (applied in `runHook`).
    */
   isExecuteOpen?(cwd?: string): boolean;
+  /**
+   * Zone-derived hook bindings (SWP, lead freeze). When omitted, production
+   * resolves `.workflow/orchestrator.yml`; tests may stub. When the resolver
+   * itself is omitted, legacy all-true bindings apply (pre-cutover).
+   */
+  hookBindings?(cwd?: string): HookBindings;
 }
 
 const PATH_TOOLS = new Set(["Write", "Edit", "MultiEdit", "NotebookEdit"]);
@@ -112,16 +123,41 @@ function toDecision(verdict: Verdict): HookDecision {
 }
 
 /**
+ * Task-file create-only — always-on for operator (independent of SWP binding).
+ * Deny overwrite of an existing `.workflow/tasks/<id>.md`.
+ */
+export function taskCreateOnlyVerdict(
+  filePath: string,
+  repoRoot: string | undefined,
+  existsFn: (absPath: string) => boolean
+): Verdict | null {
+  const path = normalizePath(filePath, repoRoot);
+  if (path === null) return null;
+
+  if (path.startsWith(".workflow/tasks/") && path.endsWith(".md")) {
+    const absPath = repoRoot ? nodePath.resolve(repoRoot, path) : nodePath.resolve(path);
+    if (existsFn(absPath)) {
+      return {
+        decision: "deny",
+        reason: `zone-guard: create-only — existing task-file overwrite of '${path}' denied.`,
+      };
+    }
+  }
+
+  return null;
+}
+
+/**
  * Design C AD-session-write-protected-set — command-hook-only operator
  * pre-write deny (NOT L1 classifyPath / gatedCommit). Unions
- * `session_write_protected` ∪ `enforcement_paths`, then create-only for
- * existing `.workflow/tasks/` + `.md` paths.
+ * `session_write_protected` ∪ `enforcement_paths` (glob belt only).
+ * Create-only lives in `taskCreateOnlyVerdict` (always-on, not gated here).
  */
 export function sessionWriteProtectedVerdict(
   filePath: string,
   policy: ResolvedPolicy,
   repoRoot: string | undefined,
-  existsFn: (absPath: string) => boolean
+  _existsFn?: (absPath: string) => boolean
 ): Verdict | null {
   const path = normalizePath(filePath, repoRoot);
   if (path === null) return null; // outside-repo handled by classifyPath
@@ -132,16 +168,6 @@ export function sessionWriteProtectedVerdict(
       decision: "deny",
       reason: `zone-guard: session_write_protected — operator write to '${path}' denied.`,
     };
-  }
-
-  if (path.startsWith(".workflow/tasks/") && path.endsWith(".md")) {
-    const absPath = repoRoot ? nodePath.resolve(repoRoot, path) : nodePath.resolve(path);
-    if (existsFn(absPath)) {
-      return {
-        decision: "deny",
-        reason: `zone-guard: session_write_protected — existing task-file is create-only; overwrite of '${path}' denied.`,
-      };
-    }
   }
 
   return null;
@@ -178,24 +204,29 @@ export function leadFreezeVerdict(
 }
 
 /**
- * Contract A — after Bash/PS classify allow, apply PATH_TOOLS SWP ∪
- * create-only ∪ execute lead-freeze to each extracted shell write target.
- * Empty targets → null (leave classify verdict unchanged).
+ * Contract A — after Bash/PS classify allow, apply PATH_TOOLS SWP (gated) ∪
+ * create-only (always) ∪ execute lead-freeze (gated) to each extracted shell
+ * write target. Empty targets → null (leave classify verdict unchanged).
  */
 function operatorShellWriteGuard(
   targets: readonly string[],
   policy: ResolvedPolicy,
   cwd: string | undefined,
-  deps: HookDeps
+  deps: HookDeps,
+  bindings: HookBindings
 ): HookDecision | null {
   if (targets.length === 0) return null;
   const existsFn = deps.exists ?? existsSync;
   const executeOpen =
     deps.isExecuteOpen?.(cwd) ?? anyOpenExecuteStage(cwd ?? ".");
   for (const filePath of targets) {
-    const swp = sessionWriteProtectedVerdict(filePath, policy, cwd, existsFn);
-    if (swp !== null) return toDecision(swp);
-    if (executeOpen) {
+    if (bindings.sessionWriteProtected) {
+      const swp = sessionWriteProtectedVerdict(filePath, policy, cwd, existsFn);
+      if (swp !== null) return toDecision(swp);
+    }
+    const createOnly = taskCreateOnlyVerdict(filePath, cwd, existsFn);
+    if (createOnly !== null) return toDecision(createOnly);
+    if (bindings.leadFreeze && executeOpen) {
       const freeze = leadFreezeVerdict(filePath, cwd, existsFn);
       if (freeze !== null) return toDecision(freeze);
     }
@@ -224,6 +255,10 @@ export function runHook(input: HookInput, deps: HookDeps): HookDecision {
 
   const { policy } = deps.loadPolicy(input.cwd);
   const { resolved } = buildPolicy({ policy, launchProfile: input.launchProfile, interactive });
+
+  const bindings = deps.hookBindings
+    ? deps.hookBindings(input.cwd)
+    : { ...LEGACY_HOOK_BINDINGS };
 
   // Contract T7-0 L-1: `input.zone` (adapter/test-supplied explicit override)
   // wins when present. Otherwise, ONLY for `actor === "worker"`, load
@@ -259,18 +294,24 @@ export function runHook(input: HookInput, deps: HookDeps): HookDecision {
     });
     if (verdict.decision === "deny") return toDecision(verdict);
 
-    // Design C: SWP ∪ enforcement + create-only — hook-only, actor=operator.
-    // Then execute-stage lead freeze (after SWP) when any execute journal is open.
+    // Design C: SWP glob belt (gated) + create-only (always) + lead freeze (gated).
     if (actor === "operator") {
       const existsFn = deps.exists ?? existsSync;
-      const swp = sessionWriteProtectedVerdict(filePath, resolved, input.cwd, existsFn);
-      if (swp !== null) return toDecision(swp);
+      if (bindings.sessionWriteProtected) {
+        const swp = sessionWriteProtectedVerdict(filePath, resolved, input.cwd, existsFn);
+        if (swp !== null) return toDecision(swp);
+      }
 
-      const executeOpen =
-        deps.isExecuteOpen?.(input.cwd) ?? anyOpenExecuteStage(input.cwd ?? ".");
-      if (executeOpen) {
-        const freeze = leadFreezeVerdict(filePath, input.cwd, existsFn);
-        if (freeze !== null) return toDecision(freeze);
+      const createOnly = taskCreateOnlyVerdict(filePath, input.cwd, existsFn);
+      if (createOnly !== null) return toDecision(createOnly);
+
+      if (bindings.leadFreeze) {
+        const executeOpen =
+          deps.isExecuteOpen?.(input.cwd) ?? anyOpenExecuteStage(input.cwd ?? ".");
+        if (executeOpen) {
+          const freeze = leadFreezeVerdict(filePath, input.cwd, existsFn);
+          if (freeze !== null) return toDecision(freeze);
+        }
       }
     }
     return { decision: "allow" };
@@ -294,7 +335,8 @@ export function runHook(input: HookInput, deps: HookDeps): HookDecision {
         extractPsRedirectTargets(input.command ?? ""),
         resolved,
         input.cwd,
-        deps
+        deps,
+        bindings
       );
       if (guard !== null) return guard;
     }
@@ -316,7 +358,8 @@ export function runHook(input: HookInput, deps: HookDeps): HookDecision {
         extractBashRedirectTargets(input.command ?? ""),
         resolved,
         input.cwd,
-        deps
+        deps,
+        bindings
       );
       if (guard !== null) return guard;
     }
@@ -601,6 +644,7 @@ export function prodHookDeps(_cwd?: string): HookDeps {
     loadZone: (cwd) => loadActiveZoneFile((cwd || ".") + "/" + ACTIVE_ZONE_PATH),
     exists: existsSync,
     isExecuteOpen: (cwd) => anyOpenExecuteStage(cwd ?? "."),
+    hookBindings: (cwd) => resolveHookBindings(cwd ?? ".").bindings,
   };
 }
 

@@ -21,13 +21,10 @@ const ADAPTERS_ROOT = nodePath.join(REPO_ROOT, "tools", "adapters");
 /** Clients used by phase-1 render smoke (historical trio). */
 const CLIENTS = ["omp", "claude", "opencode"] as const;
 
-/** Port SRC trees under ports/<id>/agents — render dir may differ (dsh → .dsh-aiwf). */
+/** Live port SRC trees (2026-12-02: omp/dsh/claude retired stubs). */
 const PORT_CLIENTS: readonly { port: string; renderDir: string }[] = [
-  { port: "omp", renderDir: ".omp" },
-  { port: "claude", renderDir: ".claude" },
   { port: "opencode", renderDir: ".opencode" },
   { port: "cursor", renderDir: ".cursor" },
-  { port: "dsh", renderDir: ".dsh-aiwf" },
 ];
 
 /** Live five + scaffolder legacy (canon role files must match). */
@@ -104,7 +101,7 @@ test("canon-render-drift: committed ports/*/agents match render base six; zero d
   t.after(() => rmSync(tmp, { recursive: true, force: true }));
 
   const report = render(CANON_ROOT, tmp, {
-    clients: ["omp", "claude", "opencode", "cursor", "dsh"],
+    clients: ["opencode", "cursor"],
     adaptersRoot: ADAPTERS_ROOT,
   });
   assert.deepEqual(report.errors, [], `render errors: ${JSON.stringify(report.errors)}`);

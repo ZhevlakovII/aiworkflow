@@ -19,10 +19,24 @@ import {
   type HookInput,
   type HookDeps,
 } from "../src/shim/command-hook.ts";
+import {
+  EMPTY_HOOK_BINDINGS,
+  LEGACY_HOOK_BINDINGS,
+  type HookBindings,
+} from "../src/orchestrator/bindings.ts";
 import { loadActiveZoneFile, ACTIVE_ZONE_PATH } from "../src/wiring/policy-source.ts";
 
-function depsWith(policy: Policy = {}): HookDeps {
-  return { loadPolicy: () => ({ policy, warnings: [] }) };
+/** Explicit SWP+freeze on — tests that still want legacy belt behavior. */
+const SWP_FREEZE_ON: HookBindings = { ...LEGACY_HOOK_BINDINGS };
+
+function depsWith(
+  policy: Policy = {},
+  bindings: HookBindings = SWP_FREEZE_ON
+): HookDeps {
+  return {
+    loadPolicy: () => ({ policy, warnings: [] }),
+    hookBindings: () => bindings,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -585,6 +599,7 @@ test("runHook: operator create-only task — existing file denied", () => {
       seen.push(abs);
       return true;
     },
+    hookBindings: () => EMPTY_HOOK_BINDINGS,
   };
   const dec = runHook(
     {
@@ -596,7 +611,7 @@ test("runHook: operator create-only task — existing file denied", () => {
     deps
   );
   assert.equal(dec.decision, "deny");
-  assert.match(dec.reason ?? "", /session_write_protected|create-only/);
+  assert.match(dec.reason ?? "", /create-only/);
   assert.equal(seen.length, 1);
   assert.match(seen[0]!.replace(/\\/g, "/"), /\/\.workflow\/tasks\/core-session-write-protected\.md$/i);
 });
@@ -608,6 +623,7 @@ test("runHook: operator create-only task — absent file allowed (create)", () =
       warnings: [],
     }),
     exists: () => false,
+    hookBindings: () => EMPTY_HOOK_BINDINGS,
   };
   const dec = runHook(
     {
@@ -629,6 +645,7 @@ function freezeDeps(opts: {
   isExecuteOpen: boolean;
   exists?: (abs: string) => boolean;
   policy?: Policy;
+  bindings?: HookBindings;
 }): HookDeps {
   return {
     loadPolicy: () => ({
@@ -641,6 +658,7 @@ function freezeDeps(opts: {
     }),
     isExecuteOpen: () => opts.isExecuteOpen,
     exists: opts.exists ?? (() => false),
+    hookBindings: () => opts.bindings ?? SWP_FREEZE_ON,
   };
 }
 
@@ -833,4 +851,103 @@ test("runHook: Cursor Shell mapped Bash redirect SWP deny", () => {
   );
   assert.equal(result.exitCode, 2);
   assert.match(result.output, /session_write_protected/);
+});
+
+// ---------------------------------------------------------------------------
+// Light containment — SWP/freeze off; create-only + narrow GIT_MUT + repo-bounded rm
+// ---------------------------------------------------------------------------
+
+test("runHook: EMPTY bindings → SWP stages path ALLOW (no SWP)", () => {
+  const dec = runHook(
+    {
+      tool: "Write",
+      filePath: ".workflow/stages/x.ndjson",
+      cwd: "C:\\repo",
+      isTTY: false,
+    },
+    depsWith(
+      {
+        profile: "guarded",
+        session_write_protected: [".workflow/stages/**"],
+      },
+      EMPTY_HOOK_BINDINGS
+    )
+  );
+  assert.equal(dec.decision, "allow");
+});
+
+test("runHook: SWP false → create-only still denies existing task", () => {
+  const dec = runHook(
+    {
+      tool: "Write",
+      filePath: ".workflow/tasks/existing-task.md",
+      cwd: "C:\\repo",
+      isTTY: false,
+    },
+    {
+      ...depsWith({ profile: "guarded" }, EMPTY_HOOK_BINDINGS),
+      exists: () => true,
+    }
+  );
+  assert.equal(dec.decision, "deny");
+  assert.match(dec.reason ?? "", /create-only/);
+});
+
+test("runHook: leadFreeze false → docs allow while execute open", () => {
+  const dec = runHook(
+    { tool: "Write", filePath: "docs/x.md", cwd: "C:\\repo", isTTY: false },
+    freezeDeps({
+      isExecuteOpen: true,
+      bindings: { ...EMPTY_HOOK_BINDINGS, railReach: true },
+    })
+  );
+  assert.equal(dec.decision, "allow");
+});
+
+test("runHook: git add / git status allow at guarded (narrow GIT_MUT)", () => {
+  for (const command of ["git add -A", "git status"]) {
+    const dec = runHook(
+      { tool: "Bash", command, cwd: "C:\\repo", isTTY: false },
+      depsWith({ profile: "guarded" }, EMPTY_HOOK_BINDINGS)
+    );
+    assert.equal(dec.decision, "allow", command);
+  }
+});
+
+test("runHook: git commit|push|merge|reset|clean still deny at guarded", () => {
+  for (const command of [
+    "git commit -m x",
+    "git push",
+    "git merge main",
+    "git reset --hard",
+    "git clean -fd",
+  ]) {
+    const dec = runHook(
+      { tool: "Bash", command, cwd: "C:\\repo", isTTY: false },
+      depsWith({ profile: "guarded" }, EMPTY_HOOK_BINDINGS)
+    );
+    assert.equal(dec.decision, "deny", command);
+  }
+});
+
+test("runHook: rm -rf inside repo allow; outside deny", () => {
+  const inside = runHook(
+    {
+      tool: "Bash",
+      command: "rm -rf tmp/scratch",
+      cwd: "C:\\repo",
+      isTTY: false,
+    },
+    depsWith({ profile: "off" }, EMPTY_HOOK_BINDINGS)
+  );
+  assert.equal(inside.decision, "allow");
+
+  for (const command of ["rm -rf /", "rm -rf C:\\", "rm -rf ../escape"]) {
+    const dec = runHook(
+      { tool: "Bash", command, cwd: "C:\\repo", isTTY: false },
+      depsWith({ profile: "off" }, EMPTY_HOOK_BINDINGS)
+    );
+    assert.equal(dec.decision, "deny", command);
+    assert.match(dec.reason ?? "", /rm -rf|repo-bounded/i);
+  }
 });

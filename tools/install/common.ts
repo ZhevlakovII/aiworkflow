@@ -18,6 +18,8 @@ export type InstallCtx = {
   target?: string;
   check?: boolean;
   keepAgents?: boolean;
+  /** Opt-in seed zone sdlc on project-scoped opencode or cursor install. */
+  withSdlc?: boolean;
 };
 
 export function toolsDir(): string {

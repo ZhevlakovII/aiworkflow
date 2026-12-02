@@ -1,23 +1,23 @@
 # INSTALL — накат AI Workflow
 
-Один флоу, **четыре live flavor**. Выбор: `--flow` / `-Flow`. Первичный CLI: `node tools/aiwf.ts`.
+**Два слоя установки:** (1) **глобальный** (опционально) — flavor в shared/config dest; (2) **проектный** — `install <flavor> --target <repo> [--with-sdlc]` штампует harness в репо и, с `--with-sdlc`, сеет/трекает `.workflow/orchestrator.yml` + `.workflow/flow.yml` + zone pack `sdlc`. **Так в репо появляется SDLC-процесс** (профили в `flow.yml`), а не только глобальные тулы.
+
+Один installer, **два live flavor**: `opencode`, `cursor`. Выбор: `--flow` / `-Flow`. Первичный CLI: `node tools/aiwf.ts`.
 
 | flavor | подложка | куда ставится | как включается |
 |--------|----------|---------------|----------------|
-| `omp` | Oh My Pi | глобал `~/.omp/agent/` | `--flow omp` |
 | `opencode` | OpenCode | глобал `~/.config/opencode/` (или `$XDG_CONFIG_HOME/opencode`) | `--flow opencode` |
 | `cursor` | Cursor | глобал `~/.cursor/` | `--flow cursor` |
-| `dsh` | DeepSeek Harness | `~/.dsh/profiles/<profile>/plugins/aiwf/` + `.dsh-aiwf/` | `--flow dsh` |
-| `all` (**дефолт**) | четыре live | все доступные | без флага / `--flow all` |
+| `all` (**дефолт**) | оба live | все доступные | без флага / `--flow all` |
 
-`claude` / `codex` / `both` **не** в installer UX (отвергаются с exit 2). Дерево `ports/claude/` может оставаться в репо, но инсталлер его не регистрирует.
+**Retired (exit 2):** `omp` | `dsh` | `claude` | `codex` | `both` — порты `ports/omp|dsh|claude` пустые stubs; воссоздавать при необходимости.
 
 Ключи: [docs/keys.md](docs/keys.md). Статус: [docs/status.md](docs/status.md).
 
 > A3 §2.5: все flavor вендорят `core/src` в `<dest>/core/src` и rewrite на dest — не клон/кэш.
 
 **Shared head** resolve: `AIWF_CONFIG_HOME` → `$XDG_CONFIG_HOME/aiwf` → `~/.config/aiwf` (Windows profile `.config/aiwf`, не %APPDATA%).
-Файлы: `models.yml` + `config.yml` только `modelRoles`. Uninstall **никогда** не трогает shared head.
+Файлы: `models.yml` + `config.yml` только `modelRoles`. Библиотека: `tools/head/`. Uninstall **никогда** не трогает shared head.
 
 ## Modes
 
@@ -39,10 +39,8 @@ Soft-skip absent harness CLI; **cursor-only** selection OK; abort если selec
 | Компонент | Зачем |
 |-----------|------|
 | git, ast-index, node | hard-required |
-| omp / opencode / dsh / cursor | soft harness (PATH; Cursor также Windows `Cursor.exe`) |
+| opencode / cursor | soft harness (PATH; Cursor также Windows `Cursor.exe`) |
 | PS 5.1+ or bash | thin bootstrap/setup shells |
-
-Нет claude/codex в prereq UX.
 
 ## 2. Установка
 
@@ -77,22 +75,26 @@ bash tools/setup.sh --yes --flow all
 
 ### 2.1 Per-flavor
 
+**Project flow (рекомендуется для разработки с SDLC в репо):**
 ```bash
-node tools/aiwf.ts install omp
-node tools/aiwf.ts install opencode --target /proj
+node tools/aiwf.ts install opencode --target /path/to/repo --with-sdlc
+node tools/aiwf.ts install cursor --target /path/to/repo --with-sdlc
+```
+
+**Глобальный / без zone:**
+```bash
+node tools/aiwf.ts install opencode
 node tools/aiwf.ts install cursor
-node tools/aiwf.ts install dsh --target /proj
-# thin shells still work:
-bash tools/install.sh --check
 bash tools/install-opencode.sh
 bash tools/install-cursor.sh
-bash tools/install-dsh.sh
 ```
+
+Thin shells `tools/install.ps1` (omp) and `tools/install-dsh.*` print **retired** and exit 2.
 
 ### 2.2 Uninstall (managed only)
 
 ```bash
-node tools/aiwf.ts uninstall omp
+node tools/aiwf.ts uninstall opencode
 node tools/aiwf.ts uninstall all --check
 ```
 
@@ -109,10 +111,4 @@ node tools/aiwf.ts head resolve
 
 - Soft mode: never overwrite existing shared head; may seed if entirely absent.
 - KeepAgents: never overwrite existing `agents/*.md` at dest.
-- omp/opencode: MIR tools (then `vendor-harness` restore); agents overlay in project mode.
-- cursor: overlay skills/hooks; `<clone>` → dest abs.
-- opencode: oneshot static agents after live render.
-
-## 4. Publish zip
-
-`publish.ps1` / `publish.sh` whitelist includes whole `tools/` → `tools/aiwf.ts` + `tools/install/**` ship in `aiworkflow-install.zip`.
+- Cursor overlay vs OpenCode MIR — see flavor registry in `tools/install/registry.ts`.

@@ -1,11 +1,15 @@
 ---
-description: "Roadmap-стадия (тул roadmap_session): begin→spawn roadmapper→check→done→gated_commit"
+description: "Roadmap-стадия (тул roadmap_session): begin→roadmapper→check→done→gated_commit"
 ---
 
-Roadmap-стадия между design lock и execute — нативный тул `roadmap_session` (`generation: spec-roadmap`). Ты — оркестратор, НЕ производишь roadmap сам. Тул: пишет active-zone (`by:judge`) + fixed agent `roadmapper` → ты спавнишь native roadmapper → `check` (zoneCheck staged) → `done` → `gated_commit`.
+> Опциональный алиас. Требует zone `sdlc` в `.workflow/orchestrator.yml` + `.workflow/flow.yml` (project install: `--with-sdlc`).
+
+1. Прочитай `.workflow/orchestrator.yml` и `.workflow/flow.yml`; резолвь профиль (`task.profile` → `default` → иначе стоп).
+2. Если `roadmap` **нет** в `profiles.<name>.stages` — **стоп** (profile MISROUTE).
+3. Иначе — тул `roadmap_session`. Предшественники (например design-lock) проверяет judge по профилю, не глобальный spine.
 
 ```
 roadmap_session(step="begin"|"check"|"done", task="<task-file>")
 ```
 
-Поток: `begin` (judge roadmap-started + active-zone.json + roadmapper handoff) → spawn native `roadmapper` в allow-зоне → `check` → `done` → `gated_commit(task=...)`.
+Контекст: $ARGUMENTS

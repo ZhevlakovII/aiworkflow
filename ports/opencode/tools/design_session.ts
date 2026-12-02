@@ -8,6 +8,7 @@ import * as path from "node:path";
 import { parseZone, scalarField } from "../lib/task";
 import { gateLint } from "../lib/gatelint";
 import { ok, err } from "../lib/result";
+import { requireSdlcZone } from "../lib/zone-sdlc";
 import { runJudgeCli, type JudgeCliDeps } from "../../../core/src/stage/judge-cli.ts";
 import {
   contractKey12,
@@ -77,6 +78,9 @@ export default tool({
   },
   async execute(params, ctx) {
     const cwd = ctx?.directory ?? process.cwd();
+    const sdlcReq = requireSdlcZone(cwd);
+    if (!sdlcReq.ok) return err(sdlcReq.error);
+
     const step = params.step as Step;
     const taskPath = path.resolve(cwd, params.task);
     if (!fs.existsSync(taskPath)) return err("task-file не найден: " + params.task);

@@ -241,20 +241,28 @@ test("ports/cursor/hooks.json: version 1 + five events + <clone> token", () => {
   }
 });
 
-test("aiwf-flow skill includes scaffold in stage list", () => {
+test("aiwf-flow skill: orchestrator + zone profile, no product-global spine", () => {
   const skill = readFileSync(
     nodePath.join(REPO_ROOT, "ports", "cursor", "skills", "aiwf-flow", "SKILL.md"),
     "utf-8"
   );
-  assert.match(skill, /scaffold/);
-  assert.match(skill, /classify\s*→\s*design\s*→\s*plan\s*→\s*scaffold\s*→\s*execute/);
+  assert.match(skill, /orchestrator/i);
+  assert.match(skill, /\.workflow\/orchestrator\.yml/);
+  assert.match(skill, /\.workflow\/flow\.yml/);
+  assert.match(skill, /profiles\.<name>\.stages/);
+  assert.match(skill, /Do not invent.*classify/i);
+  assert.match(skill, /Catalog names.*classify\s*·\s*design\s*·\s*roadmap\s*·\s*execute/s);
+  assert.doesNotMatch(
+    skill,
+    /classify\s*→\s*design\(spec\)\s*→\s*roadmap\s*→\s*execute/,
+  );
 });
 
 test("setup.ps1: thin delegate; live ValidateSet; -Yes -> yolo", () => {
   const ps1 = readFileSync(nodePath.join(REPO_ROOT, "tools", "setup.ps1"), "utf-8");
   assert.match(
     ps1,
-    /ValidateSet\('omp','opencode','cursor','dsh','all'\)/,
+    /ValidateSet\('opencode','cursor','all'\)/,
   );
   assert.doesNotMatch(ps1, /'claude'/);
   assert.doesNotMatch(ps1, /'both'/);
@@ -264,7 +272,7 @@ test("setup.ps1: thin delegate; live ValidateSet; -Yes -> yolo", () => {
 
 test("setup.sh: thin delegate; live flavors; no DO_CLAUDE/both", () => {
   const sh = readFileSync(nodePath.join(REPO_ROOT, "tools", "setup.sh"), "utf-8");
-  assert.match(sh, /Live flavors:\s*omp\|opencode\|cursor\|dsh\|all/);
+  assert.match(sh, /Live flavors:\s*opencode\|cursor\|all/);
   assert.match(sh, /aiwf\.ts/);
   assert.match(sh, /ARGS\+=\(--mode yolo\)/);
   assert.doesNotMatch(sh, /DO_CLAUDE/);

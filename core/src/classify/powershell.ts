@@ -35,6 +35,7 @@ import { classifyGit, type Verdict } from "./git.ts";
 import { isWriteToProtected, extractWriteTargets, pathSetRegex } from "./zone.ts";
 import { normalizePath, pathMatches, globToRegExp } from "./path-zone.ts";
 import { resolveProtectedSet, type Actor, type ZoneOptions } from "./classify.ts";
+import { psRecursiveForceEscapesRepo } from "./rm-bounded.ts";
 import { SECURITY_DENY_POWERSHELL } from "./rules.ts";
 
 export interface ClassifyPowerShellOptions {
@@ -856,8 +857,12 @@ export function extractPsRedirectTargets(cmd: string): string[] {
 // Verdict
 // ---------------------------------------------------------------------------
 
-function matchPsSecurityFloor(cmd: string): string | null {
+function matchPsSecurityFloor(cmd: string, repoRoot?: string): string | null {
   for (const rule of SECURITY_DENY_POWERSHELL) {
+    if (rule.key === "ps_recursive_force_delete") {
+      if (psRecursiveForceEscapesRepo(cmd, repoRoot)) return rule.message;
+      continue;
+    }
     if (new RegExp(rule.pattern, rule.flags).test(cmd)) return rule.message;
   }
   return null;
@@ -905,10 +910,10 @@ export function classifyPowerShell(cmd: string, options: ClassifyPowerShellOptio
 
   if (policy.security_floor.enabled) {
     const reason =
-      matchSecurityFloor(command) ??
-      matchPsSecurityFloor(command) ??
-      matchSecurityFloor(canonical) ??
-      matchPsSecurityFloor(canonical);
+      matchSecurityFloor(command, options.repoRoot) ??
+      matchPsSecurityFloor(command, options.repoRoot) ??
+      matchSecurityFloor(canonical, options.repoRoot) ??
+      matchPsSecurityFloor(canonical, options.repoRoot);
     if (reason) return { decision: "deny", reason };
   }
 

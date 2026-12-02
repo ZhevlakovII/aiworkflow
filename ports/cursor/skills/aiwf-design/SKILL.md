@@ -3,11 +3,21 @@ name: aiwf-design
 description: Design stage — judge begin→producer→gate-lint→optional critic→lock→rail commit
 ---
 
-Do not write spec/ADR yourself. Orchestrate judge + subagents via `judge-cli`.
+Optional. Requires zone `sdlc` in `.workflow/orchestrator.yml` and `.workflow/flow.yml` (project install: `--with-sdlc`).
 
-**Generation:**
+Do not write spec/ADR yourself. Orchestrate judge + subagents via `judge-cli`. Cursor has no in-session `design_session` tool.
+
+**Zone + profile gate:**
+
+1. Read `.workflow/orchestrator.yml` and `.workflow/flow.yml`. Resolve profile: `task.profile` → repo `default` → else **stop**.
+2. If `design` is **not** in `profiles.<name>.stages` — **stop** (profile MISROUTE).
+
+**Generation** (only after the gate):
+
 - `generation: spec-roadmap` (default for new work) — producer emits **product spec only** (no product ADR). Gate-lint without `--adr` (ADR optional / omitted).
 - Legacy `generation: sp-adr` (or absent) — dual SP+ADR path; gate-lint with `--spec` and `--adr`.
+
+**Mechanical steps:**
 
 1. Begin:
    ```
@@ -30,7 +40,7 @@ Do not write spec/ADR yourself. Orchestrate judge + subagents via `judge-cli`.
    ```
    node "<clone>/core/src/stage/judge-cli.ts" design-gate-record --task <task-file> --verdict PASS|BOUNCE
    ```
-   (If gate-lint-cli is unavailable, run gate via design_session/`gateLint` path and still `design-gate-record`.)
+   (If gate-lint-cli is unavailable, run gate via the design gate-lint path and still `design-gate-record`.)
    BOUNCE → one producer retry then re-gate. Red ≠ PASS.
 4. Optional critic (per task/class opt-in): spawn critic → findings →
    ```

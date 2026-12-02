@@ -21,6 +21,8 @@ __pycache__/
 !/.workflow/tasks/**
 !/.workflow/stages/
 !/.workflow/stages/**
+!/.workflow/orchestrator.yml
+!/.workflow/flow.yml
 # Nested clones / core test runs also emit telemetry under core/.workflow
 core/.workflow/
 
@@ -39,3 +41,35 @@ test-project/
 .dsh-aiwf/
 
 /dist/
+
+# Live harness dogfood (project install stamps; not ports/<client> SRC)
+.opencode/
+.cursor/
+/opencode.json
+
+# >>> aiworkflow cursor (managed) >>>
+.cursor/skills/
+.cursor/hooks.json
+.cursor/agents/critic.md
+.cursor/agents/executor.md
+.cursor/agents/explorer.md
+.cursor/agents/producer.md
+.cursor/agents/roadmapper.md
+.cursor/agents/scaffolder.md
+# <<< aiworkflow cursor (managed) <<<
+
+
+# >>> aiworkflow opencode (managed) >>>
+.opencode/tools/
+.opencode/plugins/
+.opencode/lib/
+.opencode/commands/
+.opencode/AGENTS.md
+opencode.json
+.opencode/agents/critic.md
+.opencode/agents/executor.md
+.opencode/agents/explorer.md
+.opencode/agents/producer.md
+.opencode/agents/roadmapper.md
+.opencode/agents/scaffolder.md
+# <<< aiworkflow opencode (managed) <<<

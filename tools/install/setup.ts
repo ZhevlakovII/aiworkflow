@@ -1,4 +1,5 @@
 // setup — orchestrate mode → prereqs → matrix → head/roles → flavors.
+import * as fs from "node:fs";
 import * as path from "node:path";
 import type { Mode } from "./mode.ts";
 import { FlowError, expandFlow, softSkip, LIVE_FLAVORS } from "./matrix.ts";
@@ -8,25 +9,29 @@ import { getFlavorSpec, type FlavorId } from "./registry.ts";
 import {
   defaultRepoRoot,
   headExists,
-  runCmd,
   runNodeScript,
   sharedHeadDir,
   toolsDir,
 } from "./common.ts";
-import * as omp from "./flavors/omp.ts";
+import {
+  resolveAiwfHeadDir,
+  resolveHomeAgentDir,
+  legacyModelsPath,
+  writeSyncModelsYmlToOmp,
+} from "../head/aiwf_head.ts";
 import * as opencode from "./flavors/opencode.ts";
 import * as cursor from "./flavors/cursor.ts";
-import * as dsh from "./flavors/dsh.ts";
 
 export type SetupOptions = {
   mode: Mode;
   check?: boolean;
   argv?: string[];
-  /** Flow token; default `all` → four live flavors. */
+  /** Flow token; default `all` → live flavors (opencode + cursor). */
   flow?: string;
   keepAgents?: boolean;
   target?: string;
   skipSmoke?: boolean;
+  withSdlc?: boolean;
 };
 
 function argValue(argv: string[], name: string): string | undefined {
@@ -39,14 +44,21 @@ function has(argv: string[], name: string): boolean {
   return argv.includes(name);
 }
 
+export function parseWithSdlc(argv: string[]): boolean {
+  return has(argv, "--with-sdlc") || has(argv, "-WithSdlc");
+}
+
+/** Flavors that accept --with-sdlc / -WithSdlc and may seed project zone files. */
+export function flavorGetsWithSdlc(id: FlavorId): boolean {
+  return id === "opencode" || id === "cursor";
+}
+
 const INSTALLERS: Record<
   FlavorId,
-  { install: typeof omp.installFlavor; uninstall: typeof omp.uninstallFlavor }
+  { install: typeof opencode.installFlavor; uninstall: typeof opencode.uninstallFlavor }
 > = {
-  omp: { install: omp.installFlavor, uninstall: omp.uninstallFlavor },
   opencode: { install: opencode.installFlavor, uninstall: opencode.uninstallFlavor },
   cursor: { install: cursor.installFlavor, uninstall: cursor.uninstallFlavor },
-  dsh: { install: dsh.installFlavor, uninstall: dsh.uninstallFlavor },
 };
 
 async function resolveSelectedFlavors(
@@ -86,6 +98,17 @@ async function resolveTarget(mode: Mode, argv: string[]): Promise<string | undef
 function runHead(repoRoot: string, check: boolean, soft: boolean): number {
   if (soft && headExists()) {
     console.log(`[soft] shared head present at ${sharedHeadDir()} — leave models.yml/modelRoles untouched`);
+    // Soft restore: if agent models.yml absent, mirror from shared head only (no head rewrite).
+    if (!check) {
+      const headDir = resolveAiwfHeadDir();
+      const agentDir = resolveHomeAgentDir();
+      if (!fs.existsSync(legacyModelsPath(agentDir))) {
+        const mir = writeSyncModelsYmlToOmp(headDir, agentDir);
+        if (mir.wrote) {
+          console.log(`[soft] restored agent models.yml mirror from shared head → ${mir.path}`);
+        }
+      }
+    }
     return 0;
   }
   const headCli = path.join(repoRoot, "tools", "aiwf_head_cli.ts");
@@ -116,6 +139,7 @@ export async function runSetup(opts: SetupOptions): Promise<number> {
   const check = Boolean(opts.check || has(argv, "--check"));
   const skipSmoke = Boolean(opts.skipSmoke || has(argv, "--skip-smoke"));
   const keepAgents = Boolean(opts.keepAgents || has(argv, "--keep-agents"));
+  const withSdlc = Boolean(opts.withSdlc || parseWithSdlc(argv));
   const repoRoot = defaultRepoRoot();
   const mode = opts.mode;
 
@@ -165,7 +189,7 @@ export async function runSetup(opts: SetupOptions): Promise<number> {
     console.log("[warn] nothing installable after soft-skip");
   }
 
-  const needHead = skip.installable.some((id) => id === "omp" || id === "opencode" || id === "dsh");
+  const needHead = skip.installable.includes("opencode");
   if (needHead) {
     console.log("--- shared-head ---");
     const hc = runHead(repoRoot, check, mode === "soft");
@@ -184,18 +208,12 @@ export async function runSetup(opts: SetupOptions): Promise<number> {
       check,
       keepAgents,
       target,
+      withSdlc: flavorGetsWithSdlc(id) ? withSdlc : undefined,
     });
     if (code !== 0) {
       console.error(`${id} install failed (exit ${code})`);
       return code;
     }
-  }
-
-  if (!check && !skipSmoke && skip.installable.includes("omp") && present.has("omp")) {
-    console.log("--- load-smoke (omp -p) ---");
-    const r = runCmd("omp", ["-p", "Reply exactly: LOADED", "--yolo"]);
-    if (r.status === 0) console.log("  [ok] omp smoke exit 0");
-    else console.log(`  [warn] omp smoke exit ${r.status}`);
   }
 
   if (mode === "full" && !check) {
@@ -214,16 +232,19 @@ export async function runSetup(opts: SetupOptions): Promise<number> {
 
 export async function runInstallFlavor(
   id: FlavorId,
-  opts: { check?: boolean; target?: string; keepAgents?: boolean; argv?: string[] },
+  opts: { check?: boolean; target?: string; keepAgents?: boolean; argv?: string[]; withSdlc?: boolean },
 ): Promise<number> {
   const repoRoot = defaultRepoRoot();
   const spec = getFlavorSpec(id);
+  const argv = opts.argv ?? [];
+  const withSdlc = Boolean(opts.withSdlc ?? (flavorGetsWithSdlc(id) ? parseWithSdlc(argv) : false));
   return INSTALLERS[id].install({
     spec,
     repoRoot,
     check: opts.check,
     target: opts.target,
     keepAgents: opts.keepAgents,
+    withSdlc: flavorGetsWithSdlc(id) ? withSdlc : undefined,
   });
 }
 

@@ -3,12 +3,12 @@ import assert from "node:assert/strict";
 import { expandFlow, softSkip, FlowError, LIVE_FLAVORS } from "./matrix.ts";
 
 describe("expandFlow", () => {
-  it("expands all to four live flavors", () => {
+  it("expands all to live flavors", () => {
     assert.deepEqual(expandFlow("all"), [...LIVE_FLAVORS]);
   });
 
-  it("rejects claude|codex|both", () => {
-    for (const bad of ["claude", "codex", "both"]) {
+  it("rejects retired omp|dsh|claude|codex|both", () => {
+    for (const bad of ["omp", "dsh", "claude", "codex", "both"]) {
       assert.throws(() => expandFlow(bad), (e: unknown) => e instanceof FlowError && e.exitCode === 2);
     }
   });
@@ -22,15 +22,15 @@ describe("softSkip", () => {
   });
 
   it("aborts when selected non-cursor becomes empty", () => {
-    const r = softSkip(["omp", "cursor"], new Set(["cursor"]));
+    const r = softSkip(["opencode", "cursor"], new Set(["cursor"]));
     assert.equal(r.abort, true);
     assert.deepEqual(r.installable, ["cursor"]);
   });
 
   it("soft-skips absent harness but keeps present", () => {
-    const r = softSkip(["omp", "opencode"], new Set(["omp"]));
+    const r = softSkip(["opencode", "cursor"], new Set(["opencode"]));
     assert.equal(r.abort, false);
-    assert.deepEqual(r.installable, ["omp"]);
-    assert.deepEqual(r.skipped, ["opencode"]);
+    assert.deepEqual(r.installable, ["opencode"]);
+    assert.deepEqual(r.skipped, ["cursor"]);
   });
 });

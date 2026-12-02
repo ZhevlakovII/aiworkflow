@@ -38,11 +38,19 @@ for (const cmd of [
   });
 }
 
-for (const cmd of ["git push", "git reset --hard", "git rebase -i", "git branch -D f", "Set-Location x; git merge b"]) {
+for (const cmd of ["git push", "git reset --hard", "git clean -fd", "git branch -D f", "Set-Location x; git merge b"]) {
   test(`PS git: ${JSON.stringify(cmd)} guarded -> deny`, () => {
     assert.equal(operator(cmd), "deny");
   });
 }
+
+test(`PS git: "git rebase -i" guarded -> allow (narrow GIT_MUT dropped rebase)`, () => {
+  assert.equal(operator("git rebase -i"), "allow");
+});
+
+test(`PS git: "git add -A" guarded -> allow (narrow GIT_MUT)`, () => {
+  assert.equal(operator("git add -A"), "allow");
+});
 
 test("PS git: read-only git -> allow", () => {
   assert.equal(operator("git status; git log -1; git diff"), "allow");
@@ -77,11 +85,9 @@ test("PS backtick: benign backtick-n inside a string stays allow", () => {
 // --- security floor ---------------------------------------------------------
 
 for (const cmd of [
-  "Remove-Item -Recurse -Force build",
-  "Remove-Item build -Force -Recurse",
-  "remove-item -r -fo build",
-  "rm -r -fo x",
-  "ri x -Force -Recurse:$true",
+  "Remove-Item -Recurse -Force C:\\",
+  "Remove-Item -Recurse -Force D:/elsewhere/x",
+  "Remove-Item -Recurse -Force ../outside",
   "Get-ChildItem | Remove-Item -Recurse -Force",
   "cmd /c rd /s /q build",
   "[IO.Directory]::Delete('build', $true)",
@@ -89,6 +95,18 @@ for (const cmd of [
 ]) {
   test(`PS security-floor: ${JSON.stringify(cmd)} -> deny even at profile off`, () => {
     assert.equal(operator(cmd, "off"), "deny");
+  });
+}
+
+for (const cmd of [
+  "Remove-Item -Recurse -Force build",
+  "Remove-Item build -Force -Recurse",
+  "remove-item -r -fo build",
+  "rm -r -fo core/x",
+  "ri x -Force -Recurse:$true",
+]) {
+  test(`PS security-floor (repo-bounded): ${JSON.stringify(cmd)} -> allow at profile off`, () => {
+    assert.equal(operator(cmd, "off"), "allow");
   });
 }
 
@@ -261,14 +279,13 @@ test("runHook: PowerShell worker with zone file -> in-zone allow, out-of-zone de
   );
 });
 
-test("processInput(claude): PowerShell payload -> deny JSON for Remove-Item -Recurse -Force", () => {
+test("processInput(claude): PowerShell in-repo recursive-force -> silent allow", () => {
   const raw = JSON.stringify({
     tool_name: "PowerShell",
     tool_input: { command: "Remove-Item -Recurse -Force build" },
     cwd: ROOT,
   });
-  const out = processInput("claude", raw, deps({ profile: "off" }));
-  assert.match(out, /"permissionDecision":"deny"/);
+  assert.equal(processInput("claude", raw, deps({ profile: "off" })), "");
 });
 
 test("processInput(claude): PowerShell read payload -> silent allow", () => {

@@ -25,6 +25,29 @@ export type FlavorInstallOpts = InstallCtx & {
   spec: FlavorSpec;
 };
 
+/** Port-static agent files synced after live canon render (same keepAgents / check as oneshot). */
+export const OPENCODE_STATIC_PORT_AGENTS = [
+  "aiwf.md",
+  "aiwf-oneshot.md",
+  "aiwf-reason.md",
+] as const;
+
+/** Overlay canon permission onto dest; bash is replaced wholesale (no stale deny keys). */
+export function mergeOpencodePermission(
+  canonPerm: Record<string, unknown>,
+  destPerm: Record<string, unknown>,
+): Record<string, unknown> {
+  const perm = { ...destPerm };
+  for (const [k, cv] of Object.entries(canonPerm)) {
+    if (k === "bash") {
+      perm.bash = cv;
+    } else {
+      perm[k] = cv;
+    }
+  }
+  return perm;
+}
+
 function mergeOpencodeJson(
   srcJson: string,
   jsonDst: string,
@@ -43,20 +66,7 @@ function mergeOpencodeJson(
   }
   const cperm = (canon.permission || {}) as Record<string, unknown>;
   const perm = (cfg.permission || {}) as Record<string, unknown>;
-  for (const [k, cv] of Object.entries(cperm)) {
-    if (
-      k === "bash" &&
-      perm.bash &&
-      typeof perm.bash === "object" &&
-      cv &&
-      typeof cv === "object"
-    ) {
-      perm.bash = { ...(perm.bash as object), ...(cv as object) };
-    } else {
-      perm[k] = cv;
-    }
-  }
-  cfg.permission = perm;
+  cfg.permission = mergeOpencodePermission(cperm, perm);
   const instrPath = scoped ? ".opencode/AGENTS.md" : fwdAbs(agentsMdAbs);
   let instr = Array.isArray(cfg.instructions) ? [...(cfg.instructions as string[])] : [];
   if (
@@ -128,9 +138,9 @@ export async function installFlavor(opts: FlavorInstallOpts): Promise<number> {
     rmrf(rendered.tmpRoot);
   }
 
-  // Port-static oneshot agents after live render
+  // Port-static agents after live render
   const agentsDst = path.join(dest, "agents");
-  for (const name of ["aiwf-oneshot.md", "aiwf-reason.md"]) {
+  for (const name of OPENCODE_STATIC_PORT_AGENTS) {
     const s = path.join(src, "agents", name);
     if (!fs.existsSync(s)) continue;
     const outFile = path.join(agentsDst, name);
@@ -145,16 +155,37 @@ export async function installFlavor(opts: FlavorInstallOpts): Promise<number> {
       fs.copyFileSync(s, outFile);
     }
   }
-  if (!check) console.log("[sync] agents/ oneshot static (aiwf-oneshot, aiwf-reason)");
+  if (!check) console.log("[sync] agents/ static port (aiwf, aiwf-oneshot, aiwf-reason)");
 
   const agentsMd = path.join(src, "AGENTS.md");
   if (fs.existsSync(agentsMd)) {
     const d = path.join(dest, "AGENTS.md");
     if (check) console.log(`[check] AGENTS.md: ${fs.existsSync(d) ? "compare" : "would create"}`);
     else {
+      // Thin orchestrator shell — must not re-inject ALWAYS-ON stage spine on re-sync.
       fs.copyFileSync(agentsMd, d);
       console.log("[sync] AGENTS.md");
     }
+  }
+
+  if (opts.withSdlc && scoped && opts.target) {
+    const seedRoot = path.join(repoRoot, "zones", "sdlc", "seeds");
+    seedIfAbsent(
+      path.join(seedRoot, "orchestrator.yml"),
+      path.join(opts.target, ".workflow", "orchestrator.yml"),
+      check,
+      ".workflow/orchestrator.yml",
+    );
+    seedIfAbsent(
+      path.join(seedRoot, "flow.yml"),
+      path.join(opts.target, ".workflow", "flow.yml"),
+      check,
+      ".workflow/flow.yml",
+    );
+  } else if (opts.withSdlc && !scoped) {
+    console.log("[skip] --with-sdlc: global install does not seed project flow (use project --target)");
+  } else if (!opts.withSdlc && scoped) {
+    console.log("[skip] sdlc zone seeds: pass --with-sdlc for project-scoped install");
   }
 
   if (scoped) {

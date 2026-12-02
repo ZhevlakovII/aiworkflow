@@ -2,7 +2,7 @@
  * queue-rpc core (T7-5, contract L-1/L-4) — pure helpers extracted from
  * `tools/queue_rpc.py`'s session-keeper (task-id extraction, drained-check,
  * error-event classification). The spawn/stdio/timer glue that holds the
- * persistent `omp --mode=rpc` session open lives in `./queue-rpc-cli.ts`
+ * `./queue-rpc-cli.ts` — RETIRED fail-closed stub (2026-12-02, no OMP spawn)
  * (OMP-glue, ported "as-is" per contract L-4 — NOT the queue's actual
  * dispatch/verdict/routing logic, which lives INSIDE OMP's
  * `queue-runner.ts` hook).

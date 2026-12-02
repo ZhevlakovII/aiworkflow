@@ -16,7 +16,7 @@ export type PrereqProbe = {
 };
 
 /** Live-flavor harness CLIs only — never claude/codex. */
-export const LIVE_PREREQ_CLIS = ["omp", "opencode", "cursor", "dsh"] as const;
+export const LIVE_PREREQ_CLIS = ["opencode", "cursor"] as const;
 
 /** Hard toolchain required for install/render. */
 export const HARD_PREREQ_CLIS = ["git", "ast-index", "node"] as const;
@@ -48,7 +48,7 @@ export function isHarnessPresent(id: string): boolean {
 
 /**
  * Probe hard + soft prerequisites for the installer.
- * Soft = live harness CLIs only (omp/opencode/cursor/dsh). No claude/codex.
+ * Soft = live harness CLIs only (opencode/cursor). No claude/codex/retired omp/dsh.
  */
 export async function probePrereqs(_opts?: {
   soft?: boolean;

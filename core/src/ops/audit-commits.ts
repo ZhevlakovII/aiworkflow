@@ -12,8 +12,8 @@
  * classified as rail-signed here, not bypass-suspected. This RAIL regex
  * still needs no changes — it already matches any `[omp-rail:<tool>]`.
  * `core/src/design/design-stage.ts` (LEGACY pattern
- * `design(<tid>): spec+ADR locked`) and `tools/queue_batch.ts` (explicit
- * `[omp-rail:queue_batch]` trailer) continue to auto-sign their commits.
+ * `design(<tid>): spec+ADR locked`) still auto-signs. Historical commits may
+ * carry `[omp-rail:queue_batch]` from the removed `tools/queue_batch.ts`.
  * A commit is STILL "suspect" only when made outside every rail (raw
  * `git commit`, by design — per the Python original's docstring: "в
  * human-репо это нормальные ручные коммиты, читать с суждением").

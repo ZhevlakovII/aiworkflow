@@ -18,13 +18,18 @@ import type { Plugin } from "@opencode-ai/plugin";
 import { prodHookDeps } from "../../../core/src/shim/command-hook.ts";
 import { opencodeGuardDecision } from "../../../core/src/shim/opencode-adapter.ts";
 import { recordGuard } from "../lib/telemetry";
-import { destinationHitsProtected, shellTargetsProtected } from "../../../tools/harness-protected.ts";
+import {
+  destinationHitsProtected,
+  shellTargetsProtected,
+  recursiveDeleteEscapesRepo,
+  RM_RF_OUTSIDE_MSG,
+} from "../../../tools/harness-protected.ts";
 
 const WRITE_TOOLS = new Set(["write", "edit", "patch", "notebook"]);
 const PROTECTED_TOKENS = ["." + "git", "." + "omp", "." + "opencode"];
 const PROTECTED = /(^|[\\/])\.(git|omp|opencode)([\\/]|$)/i;
-// git-мутации (первое слово подкоманды). READ-подкоманды (status/diff/log/...) НЕ здесь → разрешены.
-const GIT_MUT = /\bgit\s+(commit|add|push|merge|reset|checkout|restore|clean|stash|rm|apply|cherry-pick|rebase|tag)\b/i;
+// Narrow: rail + dangerous tree mutators only (add/checkout/stash/… allowed).
+const GIT_MUT = /\bgit\s+(commit|push|merge|reset|clean)\b/i;
 const RAIL: Record<string, string> = {
   commit: "gated_commit(message, task?)",
   push: "gated_push(pr?, base?)",
@@ -32,7 +37,6 @@ const RAIL: Record<string, string> = {
 };
 const PIPE_SHELL = /\|\s*(sh|bash)\b/;
 const NC_SSH = /(^|[;&|]\s*)(nc|ssh)\s/;
-const RM_RF = /\brm\s+(-\w*r\w*f|-\w*f\w*r|-rf|-fr)\b/;
 
 function coreGuardEvent(reason: string): string {
   if (/lead freeze/i.test(reason)) return "lead-freeze";
@@ -93,7 +97,7 @@ export const ZoneGuard: Plugin = async ({ directory }) => {
           throw new Error("zone-guard: pipe-to-shell (download→exec) запрещён.");
         }
         if (NC_SSH.test(cmd)) throw new Error("zone-guard: nc/ssh запрещены (exfil/reverse-shell surface).");
-        if (RM_RF.test(cmd)) throw new Error("zone-guard: `rm -rf` запрещён.");
+        if (recursiveDeleteEscapesRepo(cmd, cwd)) throw new Error(RM_RF_OUTSIDE_MSG);
         if (shellTargetsProtected(cmd, PROTECTED_TOKENS)) {
           recordGuard(cwd, { event: "protected-write", tool: "zone-guard", detail: cmd.slice(0, 200) });
           throw new Error("zone-guard: shell-запись/удаление под .git/.omp/.opencode запрещена.");

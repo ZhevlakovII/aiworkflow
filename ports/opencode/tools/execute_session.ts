@@ -8,6 +8,7 @@ import { parseZone, scalarField } from "../lib/task";
 import { zoneCheck } from "../lib/zonecheck";
 import { resolveAgent, loadZoneMap, type ZoneMap } from "../lib/zonemap";
 import { ok, err } from "../lib/result";
+import { requireSdlcZone } from "../lib/zone-sdlc";
 import { nodeGitSeam } from "../../../core/src/rails/git-seam.ts";
 import { runJudgeCli, type JudgeCliDeps } from "../../../core/src/stage/judge-cli.ts";
 import { contractKey12 } from "../../../core/src/stage/journal.ts";
@@ -130,6 +131,9 @@ export default tool({
   },
   async execute(params, ctx) {
     const cwd = ctx?.directory ?? process.cwd();
+    const sdlcReq = requireSdlcZone(cwd);
+    if (!sdlcReq.ok) return err(sdlcReq.error);
+
     const step = params.step as Step;
     const taskPath = path.resolve(cwd, params.task);
     if (!fs.existsSync(taskPath)) return err("task-file не найден: " + params.task);

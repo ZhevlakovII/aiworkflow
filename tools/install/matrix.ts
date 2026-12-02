@@ -3,8 +3,8 @@
 
 import type { FlavorId } from "./registry.ts";
 
-/** Exactly four live flavors; default preset `all` equals this set. */
-export const LIVE_FLAVORS = ["omp", "opencode", "cursor", "dsh"] as const satisfies readonly FlavorId[];
+/** Live installer flavors; default preset `all` equals this set. */
+export const LIVE_FLAVORS = ["opencode", "cursor"] as const satisfies readonly FlavorId[];
 
 export type LiveFlavor = (typeof LIVE_FLAVORS)[number];
 
@@ -16,11 +16,11 @@ export class FlowError extends Error {
   }
 }
 
-const REJECTED = new Set(["claude", "codex", "both"]);
+const REJECTED = new Set(["omp", "dsh", "claude", "codex", "both"]);
 
 /**
  * Expand a flow token to flavor ids.
- * `all` → four live flavors. Rejects claude|codex|both with FlowError (exit 2).
+ * `all` → live flavors. Rejects retired omp|dsh|claude|codex|both with FlowError (exit 2).
  */
 export function expandFlow(flow: string): FlavorId[] {
   const f = flow.trim().toLowerCase();

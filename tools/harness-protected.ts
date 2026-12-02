@@ -2,8 +2,16 @@
  * Harness protected-path belt shared by OMP / DSH / OpenCode zone-guards.
  * Destination keys only — never scan content, input, old_string, new_string,
  * command, code, or i. No @oh-my-pi import.
+ *
+ * Also re-exports repo-bounded `rm -rf` helpers for harness regex belts.
  */
 import { isWriteToProtected, maskHeredocs } from "../core/src/classify/zone.ts";
+export {
+  recursiveDeleteEscapesRepo,
+  extractRmRfTargets,
+  RM_RF_PATTERN,
+  RM_RF_OUTSIDE_MSG,
+} from "../core/src/classify/rm-bounded.ts";
 
 export const DESTINATION_KEYS = [
   "path",

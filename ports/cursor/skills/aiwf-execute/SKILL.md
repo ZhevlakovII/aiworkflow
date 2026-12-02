@@ -3,6 +3,16 @@ name: aiwf-execute
 description: Execute stage — judge begin → domain agent in zone → done → rail commit
 ---
 
+Optional. Requires zone `sdlc` in `.workflow/orchestrator.yml` and `.workflow/flow.yml` (project install: `--with-sdlc`).
+
+**Zone + profile gate:**
+
+1. Read `.workflow/orchestrator.yml` and `.workflow/flow.yml`. Resolve profile: `task.profile` → repo `default` → else **stop**.
+2. If `execute` is **not** in `profiles.<name>.stages` — **stop** (profile MISROUTE).
+3. Predecessors (roadmap-done, design-lock, …) are only what the judge requires for this profile. Cursor has no `execute_session` tool.
+
+**Mechanical steps** (only after the gate):
+
 1. Read task-file (`allow`, `test-cmd`, pointers). Task id = basename without `.md`.
    - On `generation: spec-roadmap`: consume locked **roadmap** pointer (+ locked spec). DoD/acceptance comes from the locked roadmap — do **not** re-author DoD on the execute twin.
    - Legacy: may still carry richer DoD on the execute task.

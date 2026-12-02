@@ -7,27 +7,36 @@
 | `canon/` | SSOT ролей (+ пример `zonemap.yml`, не сеется; `delegation` скелет). Роли → port `agents/` на install/render. |
 | `core/` | Движок: рельсы L1–L3, judge/stage, gate-lint, render, command-hook / zone-guards. |
 | `tools/` | Node CLI `tools/aiwf.ts` + `tools/install/**`, thin setup/bootstrap shells, адаптеры, шаблоны. |
-| `ports/<client>/` | **SRC SSOT порта** (omp, cursor, opencode, dsh; `ports/claude/` может оставаться unused). В этом репо не живой корень харнесса. |
-| `.workflow/` | Task-файлы (иммутабельные контракты), ledger, журналы стадий, active-zone (рантайм). |
+| `ports/<client>/` | **SRC порта** — live: `opencode`, `cursor`; `ports/omp/`, `ports/dsh/`, `ports/claude/` — пустые RETIRED stubs (2026-12-02). |
+| `zones/<id>/` | **SRC installable zone pack** (manifest + seeds; например `zones/sdlc/`). Рантайм пакета — `core/src/zones/<id>/`. |
+| `.workflow/` | Task-файлы (иммутабельные контракты), ledger, журналы стадий, active-zone (рантайм), `orchestrator.yml` + опционально `flow.yml` при установленной zone. |
 
 ## Куда ставит инсталлер
 
-Инсталлеры копируют `ports/<client>/` → у consumer `.<client>/` (проект) или глобальный путь flavor (`~/.omp/agent`, `~/.cursor`, …). В этом product-checkout **нет** live dogfood-деревьев `.<client>/` в корне.
+**Два слоя:** (1) опциональный глобальный flavor (`node tools/aiwf.ts install <flavor>` → `~/.omp/agent`, `~/.config/opencode`, …); (2) **project install** `--target <repo>` — штампует `.<client>/` в репо и (с `--with-sdlc`) трекаемые `.workflow/orchestrator.yml` + `.workflow/flow.yml` + seeds zone pack `sdlc`.
 
-Проектные оверлеи (опциональная заполненная `zonemap.yml` / `delegation.yml`, свои агенты) живут в **consumer**-проекте, не в canon. Пустой zonemap инсталлер **не** сеет; отсутствие файла нормально → executor.
+Инсталлеры копируют `ports/<client>/` (SRC) → consumer dest. В этом product-checkout живой OpenCode dogfood — project install в корень репо (`--target . --with-sdlc`); root `.opencode/` в gitignore (managed block), SRC только в `ports/opencode/`.
+
+Проектные оверлеи (zonemap, delegation, свои агенты) живут в **consumer**-проекте, не в canon. Пустой zonemap **не** сеется; отсутствие файла нормально → executor.
+
+## Публичный dist
+
+`publish.ps1` / `publish.sh` whitelist включает `zones/` (installable zone packs) наряду с `canon`, `core`, `ports`, `tools`, живыми `docs/map|status|keys` (+ `docs/en`). `docs/archive/` — не в dist.
 
 
 ## Shared head + runtime dest
 
 - Shared head (models/modelRoles): `AIWF_CONFIG_HOME` → `$XDG_CONFIG_HOME/aiwf` → `~/.config/aiwf`.
 - Install dest (each flavor) vendors `core/src` at `<dest>/core/src`; bootstrap cache and `~/.aiworkflow` are not runtime roots.
-- Live installer flavors: `omp` | `opencode` | `cursor` | `dsh` (preset `all`). Modes: `full` | `key` | `soft` | `yolo`. No `claude`/`codex`/`both` in installer UX.
+- Live installer flavors: `opencode` | `cursor` (preset `all`). Retired from UX: `omp` | `dsh` | `claude` | `codex` | `both`. Modes: `full` | `key` | `soft` | `yolo`.
 - Uninstall = managed flavor trees only; shared head never purged.
-## Макро-путь
+## Orchestrator + zone packs
 
-Роли: producer · critic · explorer · **roadmapper** · executor (`scaffolder` legacy).
+Глобальная поверхность — **тонкий orchestrator**: `.workflow/orchestrator.yml` (`delegate`, `writes`, `zones`, `lock`, `handoff`) + zone loader в `core/src/orchestrator/`. Пустой/отсутствующий `zones` → без zone-поведения и пустых hook-bindings до установки pack.
 
-Дефолт: `classify → design(spec) → roadmap → execute → gate → report`. Каталог (без plan/scaffold как стадий) и marker `generation: spec-roadmap` — в `docs/keys.md`.
+**Макро-путь не глобальный always-on spine.** Стадии и профили задаёт **установленная zone** и repo-local `.workflow/flow.yml` (у `sdlc` — membership по профилю: `standard` / `execute_only` / `full`). Без zone — нет SDLC session-флоу в продукте по умолчанию.
+
+Роли канона (producer · critic · explorer · **roadmapper** · executor; `scaffolder` legacy) рендерятся в port agents; кто когда вызывается — zone + task, не глобальный AGENTS. Исторический spine / generation marker — `docs/keys.md` (часть записей superseded).
 
 ## Живые доки
 

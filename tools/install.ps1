@@ -1,11 +1,5 @@
-# install.ps1 - thin delegate: node tools/aiwf.ts install omp
-# ASCII-only.
-param([switch]$Check, [string]$Target = '', [switch]$KeepAgents)
+# install.ps1 - RETIRED: omp flavor removed from live installer (2026-12-02).
+# TODO: recreate ports/omp. Live: node tools/aiwf.ts install opencode|cursor
 $ErrorActionPreference = 'Stop'
-$Cli = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) 'aiwf.ts'
-$argsList = @($Cli, 'install', 'omp')
-if ($Check) { $argsList += '--check' }
-if ($Target) { $argsList += @('--target', $Target) }
-if ($KeepAgents) { $argsList += '--keep-agents' }
-& node @argsList
-exit $LASTEXITCODE
+Write-Host 'omp port retired (2026-12-02). Use: node tools/aiwf.ts install opencode|cursor' -ForegroundColor Yellow
+exit 2

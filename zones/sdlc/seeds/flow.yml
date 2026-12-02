@@ -1,0 +1,9 @@
+default: standard
+profiles:
+  standard:
+    stages: [roadmap, execute]
+  execute_only:
+    stages: [execute]
+  full:
+    stages: [design, roadmap, execute]
+    critic: off

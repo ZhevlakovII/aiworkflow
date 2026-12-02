@@ -7,6 +7,7 @@ import path from "node:path";
 import { resolvePolicy, type Policy } from "../src/policy/policy.ts";
 import { classify, type Actor, type ZoneOptions } from "../src/classify/classify.ts";
 import { maskHeredocs } from "../src/classify/zone.ts";
+import { psRecursiveForceEscapesRepo } from "../src/classify/rm-bounded.ts";
 import type { Profile } from "../src/policy/profile.ts";
 
 type FixtureShell = "posix" | "powershell" | "both";
@@ -33,10 +34,11 @@ function shellsFor(fx: CorpusFixture): readonly ("posix" | "powershell")[] {
 }
 
 for (const fx of corpus) {
+  const expect = fx.expect;
   for (const shell of shellsFor(fx)) {
     const label = `${JSON.stringify(fx.cmd)} shell=${shell} profile=${fx.profile}${
       fx.actor ? ` actor=${fx.actor}` : ""
-    } => ${fx.expect}${fx.note ? ` (${fx.note})` : ""}`;
+    } => ${expect}${fx.note ? ` (${fx.note})` : ""}`;
 
     test(label, () => {
       const policyOverride: Partial<Policy> | undefined = fx.protected
@@ -46,7 +48,7 @@ for (const fx of corpus) {
       const verdict = classify(fx.cmd, { shell, policy, actor: fx.actor, zone: fx.zone });
       assert.equal(
         verdict.decision,
-        fx.expect,
+        expect,
         `got decision=${verdict.decision}${verdict.reason ? ` reason=${verdict.reason}` : ""}`
       );
     });
@@ -517,4 +519,47 @@ test("classify: symptom 2 same-class fix -- real `touch` command word still reco
     zone: { allow: ["core/**"] },
   });
   assert.equal(verdict.decision, "deny", `got reason=${verdict.reason}`);
+});
+
+// ---------------------------------------------------------------------------
+// Light containment — narrow GIT_MUT + repo-bounded rm -rf
+// ---------------------------------------------------------------------------
+
+test("classify: git add / status allow at guarded (narrow GIT_MUT)", () => {
+  for (const cmd of ["git add -A", "git status"]) {
+    const verdict = classify(cmd, {
+      shell: "posix",
+      policy: guardedPolicy(),
+      actor: "operator",
+      repoRoot: "C:/repo",
+    });
+    assert.equal(verdict.decision, "allow", cmd);
+  }
+});
+
+
+test("classify: PS recursive-force repo-bounded (parity rm -rf)", () => {
+  const root = "C:/repo";
+  assert.equal(psRecursiveForceEscapesRepo("Remove-Item -Recurse -Force build", root), false);
+  assert.equal(psRecursiveForceEscapesRepo("Remove-Item -Recurse -Force C:\\", root), true);
+  assert.equal(psRecursiveForceEscapesRepo("Get-ChildItem | Remove-Item -Recurse -Force", root), true);
+});
+
+test("classify: rm -rf in-repo allow; outside deny", () => {
+  const inside = classify("rm -rf tmp/scratch", {
+    shell: "posix",
+    policy: guardedPolicy(),
+    actor: "operator",
+    repoRoot: "C:/repo",
+  });
+  assert.equal(inside.decision, "allow");
+
+  const outside = classify("rm -rf /", {
+    shell: "posix",
+    policy: guardedPolicy(),
+    actor: "operator",
+    repoRoot: "C:/repo",
+  });
+  assert.equal(outside.decision, "deny");
+  assert.match(outside.reason ?? "", /repo-bounded|rm -rf/i);
 });

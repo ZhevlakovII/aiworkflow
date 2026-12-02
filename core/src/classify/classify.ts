@@ -143,7 +143,7 @@ export function classify(cmd: string, options: ClassifyOptions): Verdict {
   const command = maskHeredocs(cmd ?? "");
 
   if (policy.security_floor.enabled) {
-    const reason = matchSecurityFloor(command);
+    const reason = matchSecurityFloor(command, options.repoRoot);
     if (reason) return { decision: "deny", reason };
   }
 

@@ -4,20 +4,30 @@ Short locks only. Archaeology → `docs/archive/` (local-canon only; not part of
 
 ## Publish
 
-- Public dist = whitelist via `publish.sh` / `publish.ps1`; never `git push origin master` — only `bash publish.sh` or `.\publish.ps1`.
+- Public dist = whitelist via `publish.sh` / `publish.ps1` (**includes `zones/`**); never `git push origin master` — only `bash publish.sh` or `.\publish.ps1`. Full push/release **deferred** until operator green-light: stale `core/test/cursor-port.test.ts` still expects old spine (blocks default rail policy gate) **or** until publish is explicitly run — ZipOnly with `zones/` is already OK.
 
-## Macro flow
+## Project zones + configurable orchestrator (2026-11-28) — **current lock**
 
-**Default:** `classify → design(spec) → roadmap → execute → gate → report` (design+roadmap for non-trivial; `trivial` may skip design where class policy already allows).
+- Global **orchestrator shell** (OpenCode-first P1–P5): loader, empty hooks until a zone binds.
+- **Zone pack `sdlc`:** SRC `zones/sdlc/` + runtime `core/src/zones/sdlc/`; opt-in seed ymls (seedIfAbsent).
+- Stages = **profile membership** in `.workflow/flow.yml`, not a global enum. Resolver: task profile → repo default → else block.
+- No global «lead» role in AGENTS; use `delegate` / `writes` / `lock` in orchestrator.yml.
+- Ledger: `.workflow/ledger/project-zones-orchestrator-2026-11-28.md`.
+- **Cursor skills/port SRC landed (2026-12-02, `2b244df`):** thin orchestrator lead rule, zone+profile skills (judge-cli / rail CLI), project `--with-sdlc` seeds. Ledger `.workflow/ledger/cursor-flow-parity-2026-12-02.md`; see `docs/en/status.md`.
+- **Process in-repo:** `.workflow/orchestrator.yml` + `flow.yml` after project `--with-sdlc`, not global AGENTS. OpenCode dogfood in this repo = project install (`--target . --with-sdlc`).
+- **Deferred:** OMP / DSH parity; **full publish** — policy gate / operator run (Publish above), not missing Cursor SRC.
+- **OMP queue (2026-12-02):** `tools/queue_batch*` removed; `core/src/ops/queue-rpc-cli.ts` fail-closed (no OMP spawn); do not recreate fan-out without a new port. Ledger `.workflow/ledger/retire-omp-queue-2026-12-02.md`.
 
-**Stage catalog:** classify · design · roadmap · execute · gate · report. Names `plan` / `scaffold` are **not** catalog stages. Critic remains opt-in (`critic`/`critic-opt-in`). Plan tool = non-gate utility.
+## Macro flow *(superseded as product default — 2026-11-28)*
 
-**Generation marker:** `generation: spec-roadmap` = new path (spec + roadmap, no product ADR). Absent / `generation: sp-adr` = legacy dual SP+ADR (+ optional scaffold lever). Exclusive path per contract — no mixed axes.
+Docs used to teach a **global always-on spine**. After project zones, that applies only with **zone `sdlc`** and `flow.yml`, not root AGENTS.
 
-- Lead orchestrates; does not produce production code/content.
-- Session drivers: `design_session` / `roadmap_session` / `execute_session`; `scaffold_session` only for legacy + scaffold on. Judge/journal in `core/src/stage/` (shared ck12: strip id/supersedes/stage + `binds`; stage `roadmap`).
-- Mechanical design gate = `gate-lint` / judge — red ≠ PASS. New-gen second axis = spec↔roadmap (`ac`/`phase` covers).
-- Task-file (`.workflow/tasks/<id>.md`) is the immutable contract.
+Historical default spine: `classify → design(spec) → roadmap → execute → gate → report`.
+
+Stage catalog / generation marker / session drivers — **inside** an installed zone. Cursor skills follow profile membership (judge-cli / rail CLI; no in-session `*_session`). OMP may still show legacy until parity.
+
+- Mechanical design gate = `gate-lint` / judge — red ≠ PASS.
+- Task-file is the immutable contract.
 
 ## Roles
 
@@ -25,42 +35,43 @@ Canon text: `canon/roles/` → rendered into port `agents/` at install.
 
 producer · critic · explorer · roadmapper · executor. `scaffolder` retired on `spec-roadmap` (legacy only). Domain agent is not canon: consumer overlay + a filled project zonemap entry.
 
-Execute resolve: missing map / empty / unmatched / denied / ambiguous → `executor`; single match → map name. Project rules on `executor` (and any domain actor) beat generic idioms. Produce ≠ decide: worker produces; critic finds; **lead locks**.
+Execute resolve: missing map / empty / unmatched / denied / ambiguous → `executor`; single match → map name. Project rules on `executor` (and any domain actor) beat generic idioms. Produce ≠ decide: worker produces; critic finds; locker per `orchestrator.yml` `lock` (historical: «lead»).
 
 ## Rails L1–L3
 
-Raw `git commit|push|merge|reset|…` denied by hook. Use rail CLI / gated tools only (`core/src/rails/cli.ts`): commit → push → merge. L1 zone-check on staged paths.
+Raw `git commit|push|merge|reset|clean` denied by hook (narrow GIT_MUT). Use rail CLI / gated tools only (`core/src/rails/cli.ts`): commit → push → merge. L1 zone-check on staged paths. `git add` / checkout / stash etc. are not in the belt.
 
 ## Zone-guards (what is live)
 
 | Layer | Live behavior |
 |-------|----------------|
 | Path / Write | command-hook + adapters; active-zone allow-globs |
-| Bash / PS | bridge into core guard decision (SWP / freeze) before harness regex leftovers |
-| SWP | `session_write_protected` — deny operator Write/Edit on protected stage paths |
-| Freeze | execute-open lead freeze |
+| Bash / PS | bridge into core guard (create-only + security floor) before harness regex leftovers |
+| Create-only | deny overwrite of existing `.workflow/tasks/<id>.md` |
+| PROTECTED | `.git` / `.omp` / `.opencode` (and port-specific) |
+| `rm -rf` / PS `-Recurse -Force` | repo-bounded: deny only targets outside repo; piped / no path → deny |
 | `by:judge` | zone/grants applied on judge entry |
+| Not live (sdlc default) | full SWP belt / lead freeze (bindings off; code may remain behind flags) |
 | Not live | full zone-guard rebind design (deferred forever) |
 
 ## Restrictions
 
-- **SWP** — protected stage files not editable by operator tools while marked.
-- **Freeze** — lead edit freeze during open execute.
+- **Light containment** — create-only + rails + zone-check + PROTECTED + repo-bounded `rm -rf` and PS recursive-force; missing `.workflow/orchestrator.yml` → empty hook bindings.
 - **by:judge** — grants/zone from judge, not freeform.
 - **Tasks** — create-only contract files; immutable after authoring.
-- **Ports-as-SRC** — edit `ports/<client>/`; install stamps consumer `.<client>/`. No root dogfood trees in this product repo.
+- **Ports-as-SRC** — edit `ports/<client>/`; project install stamps live `.<client>/` (managed gitignore). Process = tracked `orchestrator.yml` + `flow.yml`. This repo dogfoods OpenCode via project install A; live harness at root is allowed but not committed.
 
 ## Ports
 
 | Client | SRC | Consumer dest | Installer |
 |--------|-----|----------------|-----------|
-| omp | `ports/omp/` | `.omp/` or `~/.omp/agent` | live |
-| cursor | `ports/cursor/` | `.cursor/` / `~/.cursor` | live |
-| opencode | `ports/opencode/` | `.opencode/` (+ root `opencode.json`) | live |
-| dsh | `ports/dsh/` | profile `~/.dsh/profiles/<profile>/plugins/aiwf/` + project `.dsh-aiwf/` | live |
-| claude | `ports/claude/` | (unused by installer) | **not** in UX |
+| cursor | `ports/cursor/` | `.cursor/` / `~/.cursor` | **live** |
+| opencode | `ports/opencode/` | `.opencode/` (+ root `opencode.json`) | **live** |
+| omp | `ports/omp/` | (stub) | **retired** 2026-12-02 |
+| dsh | `ports/dsh/` | (stub) | **retired** 2026-12-02 |
+| claude | `ports/claude/` | (stub) | **retired** 2026-12-02 |
 
-**Installer CLI (2026-11-13):** primary `node tools/aiwf.ts` (`setup` | `install` | `uninstall` | `head`); modes `full|key|soft|yolo`; soft never overwrites existing shared head; uninstall never touches `~/.config/aiwf`. Rejected flows: `claude` | `codex` | `both`.
+**Installer CLI:** primary `node tools/aiwf.ts` (`setup` | `install` | `uninstall` | `head`); modes `full|key|soft|yolo`; soft never overwrites existing shared head; uninstall never touches `~/.config/aiwf`. Live: `opencode` | `cursor` | `all`. Rejected: `omp` | `dsh` | `claude` | `codex` | `both`.
 
 **DSH P1 (2026-11-09):** `gated_merge`, `code_search`/`outline`/`callers` (ast-index), `hooks/dsh-telemetry.ts`, `delegation.yml` seed, setup `--flow all` includes dsh.
 
@@ -80,6 +91,7 @@ Theme stays in flavor OMP config. Product-block never copied into head.
 - After **successful** copy: **strip** legacy home-agent models.yml. Failed copy does not delete.
 - Do **not** strip modelRoles from OMP home `config.yml` as sole store.
 - **Sync shared → OMP** modelRoles on seed, import, every setup_roles write (product block preserved).
+- Also sync/mirror non-empty shared `models.yml` → OMP home agent `models.yml` (non-authoritative, same lifecycle as modelRoles).
 - User edits shared head. OpenCode/DSH do not read the OMP mirror.
 - Project `.omp/models.yml` and `.dsh-aiwf/models.yml` beat shared list.
 
@@ -91,7 +103,7 @@ Does not delete existing `~/.aiworkflow`. Dest is self-contained with vendored `
 
 ### Flow membership
 
-`omp|opencode|cursor|dsh|all`. Default `all` = four live flavors. `claude` / `codex` / `both` retired from installer UX.
+`opencode|cursor|all`. Default `all` = live pair. Retired tokens exit 2.
 Harness CLI soft-optional on multi-flow (solo flow hard for that flow).
 
 ### Path rewrite (all flavors incl OpenCode)

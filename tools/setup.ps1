@@ -1,6 +1,6 @@
 # setup.ps1 - thin delegate to node tools/aiwf.ts setup (Windows).
 # ASCII-only (PS 5.1 parses .ps1 as cp1251 without a BOM).
-# Maps -Yes to --mode yolo. Live flavors: omp|opencode|cursor|dsh|all (no claude/codex/both).
+# Maps -Yes to --mode yolo. Live flavors: opencode|cursor|all (retired: omp/dsh/claude/codex/both).
 param(
     [switch]$Check,
     [switch]$Yes,
@@ -8,7 +8,7 @@ param(
     [string[]]$Install = @(),
     [switch]$SkipSmoke,
     [switch]$DefaultRoles,
-    [ValidateSet('omp','opencode','cursor','dsh','all')]
+    [ValidateSet('opencode','cursor','all')]
     [string]$Flow = 'all',
     [string]$Target = '',
     [switch]$KeepAgents,

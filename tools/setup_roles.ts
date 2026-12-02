@@ -3,7 +3,7 @@
 // config.yml, then syncs modelRoles into home agent dir config.yml for OMP @role.
 //
 // Modes:
-//   (default)   interactive: pick model per role / unset / s|skip|k|keep (keep exact current).
+//   (default)   interactive: pick model per role / unset / 0|s|skip|k|keep (keep exact current).
 //   --defaults  no prompts: empty/unset roles -> default model (first in models.yml or --model X);
 //               non-empty roles kept even if not in models.yml.
 //   --check     report only, writes nothing (setup -Check). exit 0.
@@ -28,11 +28,11 @@ function openTty(): { in: fs.ReadStream; out: fs.WriteStream } | undefined {
 import {
   ROLES, parseModelRoles, listModels, modelResolves, unresolvedRoles, writeModelRoles,
   type ModelRef,
-} from "../ports/omp/tools/_lib/modelroles.ts";
+} from "./head/modelroles.ts";
 import {
   resolveAiwfHeadDir, resolveHomeAgentDir, headConfigPath, headModelsPath,
-  writeSyncModelRolesToOmp,
-} from "../ports/omp/tools/_lib/aiwf_head.ts";
+  writeSyncModelRolesToOmp, writeSyncModelsYmlToOmp, resolveRoleModelAnswer,
+} from "./head/aiwf_head.ts";
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(name);
@@ -63,7 +63,9 @@ function persistRoles(configText: string, next: Record<string, string>): void {
   const dir = path.dirname(configPath);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(configPath, writeModelRoles(configText, next), "utf8");
-  writeSyncModelRolesToOmp(headDir, resolveHomeAgentDir());
+  const agentDir = resolveHomeAgentDir();
+  writeSyncModelRolesToOmp(headDir, agentDir);
+  writeSyncModelsYmlToOmp(headDir, agentDir);
 }
 
 async function main(): Promise<number> {
@@ -96,13 +98,13 @@ async function main(): Promise<number> {
   }
 
   console.log("Models from models.yml:");
+  console.log("  0) keep current / skip — leave as in current config");
   models.forEach((m, i) => console.log("  " + (i + 1) + ") " + m.full));
   console.log(
-    "Per role: model number | Enter = keep current if set, else suggestion | u = unset | s/skip/k/keep = keep current." +
+    "Help: 0/s/skip/k/keep/Enter(if set) = leave unchanged; u = unset; 1..N = pick." +
       String.fromCharCode(10),
   );
 
-  const keepTokens: Record<string, true> = { s: true, skip: true, k: true, keep: true };
   const rlIn = tty?.in ?? stdin;
   const rlOut = tty?.out ?? stdout;
   const rl = readline.createInterface({ input: rlIn, output: rlOut });
@@ -112,29 +114,16 @@ async function main(): Promise<number> {
       const curOk = modelResolves(models, cur);
       const suggestion = curOk ? cur : defModel;
       const label = cur ? (curOk ? cur : cur + " (NOT in models.yml)") : "(unset)";
-      const ans = (await rl.question("  " + r + " [current: " + label + "] -> suggest " + suggestion + ": ")).trim();
-      const ansLow = ans.toLowerCase();
-      // Enter: keep non-empty current even when NOT in models.yml; empty → suggestion.
-      if (ans === "") { next[r] = cur ? cur : suggestion; }
-      else if (ansLow === "u") { next[r] = ""; }
-      else if (keepTokens[ansLow]) { next[r] = cur; }
-      else {
-        const n = parseInt(ans, 10);
-        if (Number.isInteger(n) && n >= 1 && n <= models.length) next[r] = models[n - 1].full;
-        else if (cur) {
-          console.log("    ? unknown " + JSON.stringify(ans) + " — keeping current " + cur);
-          next[r] = cur;
-        } else {
-          console.log("    ? unknown " + JSON.stringify(ans) + " — keeping " + suggestion);
-          next[r] = suggestion;
-        }
-      }
+      const ans = (await rl.question("  " + r + " [current: " + label + "] (0=skip/keep): ")).trim();
+      const resolved = resolveRoleModelAnswer({ answer: ans, current: cur, suggestion, models });
+      if (resolved.warn) console.log("    ? " + resolved.warn);
+      next[r] = resolved.next;
     }
   } finally { rl.close(); tty?.in.destroy(); tty?.out.destroy(); }
 
   persistRoles(configText, next);
   console.log(String.fromCharCode(10) + "  [written] modelRoles -> " + configPath);
-  console.log("  [sync] modelRoles -> home agent config.yml");
+  console.log("  [sync] modelRoles + models.yml -> home agent");
   reportIssues(next, models);
   return 0;
 }

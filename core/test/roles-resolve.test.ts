@@ -165,11 +165,18 @@ test("executor prose: project rules beat idioms when present", () => {
   assert.doesNotMatch(prose, /kmp-developer|golang idioms|SwiftUI/i);
 });
 
-test("canon roles catalog: five base roles only, no starred-developer", () => {
+test("canon roles catalog: six roles (live+legacy), no starred-developer", () => {
   const root = fileURLToPath(new URL("../..", import.meta.url));
   const dir = path.join(root, "canon/roles");
   const files = readdirSync(dir).filter((f) => f.endsWith(".md") && f !== "README.md");
   const ids = files.map((f) => f.replace(/.md$/, "")).sort();
-  assert.deepEqual(ids, ["critic", "executor", "explorer", "producer", "scaffolder"]);
+  assert.deepEqual(ids, [
+    "critic",
+    "executor",
+    "explorer",
+    "producer",
+    "roadmapper",
+    "scaffolder",
+  ]);
   for (const f of files) assert.doesNotMatch(f, /-developer\.md$/);
 });

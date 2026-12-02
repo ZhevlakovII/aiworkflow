@@ -100,8 +100,7 @@ function beyondReachDenyReason(sub: string, railLevel: RailLevel): string {
  *    (operator trusted); branch-delete is allowed too.
  *  - `railLevel !== "none"`: railable subs {commit,push,merge} within reach
  *    (commit⊆push⊆merge) -> rail; beyond reach -> deny. Non-railable
- *    mutations (reset/checkout/restore/clean/stash/rm/apply/cherry-pick/
- *    rebase/tag/add) -> deny. branch-delete -> deny.
+ *    mutations still in GIT_MUT (reset/clean) -> deny. branch-delete -> deny.
  */
 export function classifyGit(cmd: string, railLevel: RailLevel): Verdict | null {
   if (BRANCH_DELETE_REGEX.test(cmd)) {

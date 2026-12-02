@@ -1,14 +1,12 @@
 ---
-description: "Полный флоу AI Workflow: classify→design→plan→scaffold→execute→gate→report"
+description: "SDLC-флоу по резолвленному профилю (stages из flow.yml), не глобальный spine"
 ---
 
-Ты — **LEAD (orchestrator)**. Держишь контракт, декомпозируешь, делегируешь, гейтишь. **НЕ производишь код/контент сам** — только через нативные тулы (`design_session`/`roadmap_session`/`execute_session`; scaffold legacy) и субагентов. Единственное, что пишешь сам — ledger в `.workflow/**`.
+> Опциональный алиас. Требует zone `sdlc` в `.workflow/orchestrator.yml` + `.workflow/flow.yml` (project install: `--with-sdlc`).
 
-1. **classify** — класс: `trivial` | `feature` | `refactor` | `security`/`migration`. trivial-escape: чистый вопрос → отвечай напрямую.
-2. **design** (кроме trivial) — тул `design_session` (begin→gate→critic-record→lock) + native producer/critic. Locked только при gate PASS + нет blocker/major. Не PASS на глаз.
-3. **plan** — нарезка по зонам (allow-глобы).
-3. **roadmap** — тул `roadmap_session` (begin→check→done) + native roadmapper (fixed; между design lock и execute).
-4. **scaffold** — legacy only (`scaffold_session` + lever); на `spec-roadmap` не использовать.
-5. **execute** — тул `execute_session` (begin→check→done) + native executor/domain на каждую зону. Fan-out при независимых зонах.
-6. **gate** — impl-гейт (тесты/lint/build по проекту) — через `test-cmd` в task-file (гейтится в gated_commit); design-гейт был в design_session. Красный → bounce, не лочь.
-7. **report** — класс, вердикт, зоны/коммиты, findings.
+1. Прочитай `.workflow/orchestrator.yml` и `.workflow/flow.yml`. Резолвь профиль: `task.profile` → `default` → иначе **стоп** с ошибкой.
+2. Выполни **только** стадии из `profiles.<name>.stages` **в том порядке**, для которых в zone есть драйвер. Нет стадии в профиле — не запускай её.
+3. На каждую стадию — соответствующий session-тул (`design_session` / `roadmap_session` / `execute_session`; `scaffold_session` — legacy, только если профиль/zone допускает).
+4. Judge/preconditions — из zone resolver; не выдумывай обязательный `classify→design→roadmap→execute`.
+
+Контекст запроса: $ARGUMENTS

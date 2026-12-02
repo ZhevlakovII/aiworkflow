@@ -28,9 +28,11 @@ per client). Портовые `agents/*.md` (`.omp/agents/`, `.claude/agents/`,
 
 **Политика ролей (intake human-review):** model-`critic` — **default off**,
 включение только явным opt-in (task frontmatter / CLI `--critic`); роль
-`critic` остаётся рычагом, не удаляется. **Design** = проектирование/разбивка
-(spec±ADR) с grounding через explorer/inventory — **не** harness Plan Mode.
-Макро-стадия `plan` (нарезка зон/тикетов) ≠ Plan Mode харнесса. Prose роли
+`critic` остаётся рычагом, не удаляется. **Design** = проектирование (spec;
+legacy ±ADR) с grounding через explorer/inventory — **не** harness Plan Mode.
+Live mid после design = **roadmap** (`roadmapper`); имя `plan` **не** в
+каталоге стадий (plan-тул = non-gate utility) и ≠ Plan Mode харнесса.
+`scaffolder` — retired на `spec-roadmap` (legacy + lever only). Prose роли
 целит ≤~60 строк; пайплайн стадий / class→critic таблицы — в механике, не
 в role prose. Приоритет правил проекта над общими идиомами — в prose
 `executor` и обязателен для любого consumer domain-актора.

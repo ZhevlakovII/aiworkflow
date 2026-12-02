@@ -4,7 +4,7 @@
 import * as path from "node:path";
 import { homeDir, xdgConfigHome } from "./common.ts";
 
-export type FlavorId = "omp" | "opencode" | "cursor" | "dsh";
+export type FlavorId = "opencode" | "cursor";
 
 /** How consumer tools are laid down relative to port SRC. */
 export type MirrorKind = "mir" | "overlay";
@@ -30,26 +30,11 @@ export interface FlavorSpec {
   harnessCli?: string;
   /** Resolve consumer destination (global or project-scoped). */
   resolveDest: (target?: string) => string;
-  /** Optional secondary dest (e.g. dsh overlay, opencode.json parent). */
+  /** Optional secondary dest (e.g. opencode.json parent). */
   resolveExtra?: (target?: string) => string | undefined;
 }
 
-/** Four live flavors. */
 export const FLAVOR_REGISTRY: Record<FlavorId, FlavorSpec> = {
-  omp: {
-    id: "omp",
-    portSrc: "ports/omp",
-    vendorHarness: true,
-    render: true,
-    mirror: "mir",
-    keepAgents: true,
-    gitignore: true,
-    harnessCli: "omp",
-    resolveDest: (target) =>
-      target && target.trim()
-        ? path.join(target, ".omp")
-        : path.join(homeDir(), ".omp", "agent"),
-  },
   opencode: {
     id: "opencode",
     portSrc: "ports/opencode",
@@ -77,24 +62,6 @@ export const FLAVOR_REGISTRY: Record<FlavorId, FlavorSpec> = {
       target && target.trim()
         ? path.join(target, ".cursor")
         : path.join(homeDir(), ".cursor"),
-  },
-  dsh: {
-    id: "dsh",
-    portSrc: "ports/dsh",
-    vendorHarness: true,
-    render: true,
-    mirror: "mir",
-    keepAgents: true,
-    gitignore: false,
-    harnessCli: "dsh",
-    resolveDest: (target) => {
-      void target;
-      const dshHome = process.env.DSH_HOME || path.join(homeDir(), ".dsh");
-      const profile = process.env.AIWF_DSH_PROFILE || "headless";
-      return path.join(dshHome, "profiles", profile, "plugins", "aiwf");
-    },
-    resolveExtra: (target) =>
-      target && target.trim() ? path.join(target, ".dsh-aiwf") : undefined,
   },
 };
 

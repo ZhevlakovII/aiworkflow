@@ -1,11 +1,5 @@
-# install-dsh.ps1 - thin delegate: node tools/aiwf.ts install dsh
-# ASCII-only.
-param([switch]$Check, [string]$Target = '', [string]$Profile = 'headless')
+# install-dsh.ps1 - RETIRED: dsh flavor removed from live installer (2026-12-02).
+# TODO: recreate ports/dsh. Live: node tools/aiwf.ts install opencode|cursor
 $ErrorActionPreference = 'Stop'
-if ($Profile) { $env:AIWF_DSH_PROFILE = $Profile }
-$Cli = Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) 'aiwf.ts'
-$argsList = @($Cli, 'install', 'dsh')
-if ($Check) { $argsList += '--check' }
-if ($Target) { $argsList += @('--target', $Target) }
-& node @argsList
-exit $LASTEXITCODE
+Write-Host 'dsh port retired (2026-12-02). Use: node tools/aiwf.ts install opencode|cursor' -ForegroundColor Yellow
+exit 2

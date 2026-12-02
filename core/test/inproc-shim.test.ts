@@ -6,6 +6,7 @@ import nodePath from "node:path";
 
 import type { Policy } from "../src/policy/policy.ts";
 import type { HookDeps } from "../src/shim/command-hook.ts";
+import { LEGACY_HOOK_BINDINGS, type HookBindings } from "../src/orchestrator/bindings.ts";
 import { ompGuardDecision, type OmpEvent } from "../src/shim/omp-adapter.ts";
 import { opencodeGuardDecision, type OcEvent } from "../src/shim/opencode-adapter.ts";
 import { dshGuardDecision, type DshEvent } from "../src/shim/dsh-adapter.ts";
@@ -14,8 +15,14 @@ import * as engine from "../src/render/engine.ts";
 const FIXTURE_CANON = nodePath.join(import.meta.dirname, "fixtures", "canon-min");
 const FAKE_CORE = nodePath.join(import.meta.dirname, "fixtures", "fake-core");
 
-function depsWith(policy: Policy = {}): HookDeps {
-  return { loadPolicy: () => ({ policy, warnings: [] }) };
+/** Explicit SWP+freeze for adapter tests that still expect the belt. */
+const SWP_FREEZE_ON: HookBindings = { ...LEGACY_HOOK_BINDINGS };
+
+function depsWith(policy: Policy = {}, bindings: HookBindings = SWP_FREEZE_ON): HookDeps {
+  return {
+    loadPolicy: () => ({ policy, warnings: [] }),
+    hookBindings: () => bindings,
+  };
 }
 
 function makeTmp(): string {

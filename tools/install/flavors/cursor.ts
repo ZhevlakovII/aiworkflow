@@ -25,6 +25,25 @@ export type FlavorInstallOpts = InstallCtx & {
   spec: FlavorSpec;
 };
 
+/** `--check` label for rules/aiwf-lead.mdc. Replace-on-sync: missing or different → would change. */
+export function leadRuleCheckStatus(current: string, next: string): "would change" | "in sync" {
+  return current === next ? "in sync" : "would change";
+}
+
+/**
+ * Project seed of zones/sdlc/seeds when --with-sdlc.
+ * Global install skips; project install without the flag logs a skip.
+ */
+export function sdlcSeedAction(
+  withSdlc: boolean | undefined,
+  scoped: boolean,
+): "seed" | "skip-global" | "skip-no-flag" | "noop" {
+  if (withSdlc && scoped) return "seed";
+  if (withSdlc && !scoped) return "skip-global";
+  if (!withSdlc && scoped) return "skip-no-flag";
+  return "noop";
+}
+
 export async function installFlavor(opts: FlavorInstallOpts): Promise<number> {
   const { repoRoot, check, keepAgents, spec } = opts;
   const scoped = projectScoped(opts);
@@ -124,15 +143,34 @@ export async function installFlavor(opts: FlavorInstallOpts): Promise<number> {
     const leadDst = path.join(dest, "rules", "aiwf-lead.mdc");
     const leadBody = rewriteClone(readUtf8(leadTpl), dest);
     if (check) {
-      console.log(
-        `[check] rules/aiwf-lead.mdc: ${fs.existsSync(leadDst) ? "exists (will NOT overwrite)" : "would create"}`,
-      );
-    } else if (fs.existsSync(leadDst)) {
-      console.log("[keep] rules/aiwf-lead.mdc exists - not overwritten");
+      const cur = fs.existsSync(leadDst) ? readUtf8(leadDst) : "";
+      console.log(`[check] rules/aiwf-lead.mdc: ${leadRuleCheckStatus(cur, leadBody)}`);
     } else {
+      ensureDir(path.dirname(leadDst));
       writeUtf8(leadDst, leadBody);
-      console.log("[sync] rules/aiwf-lead.mdc (if-absent)");
+      console.log("[sync] rules/aiwf-lead.mdc");
     }
+  }
+
+  const seedAction = sdlcSeedAction(opts.withSdlc, scoped);
+  if (seedAction === "seed" && opts.target) {
+    const seedRoot = path.join(repoRoot, "zones", "sdlc", "seeds");
+    seedIfAbsent(
+      path.join(seedRoot, "orchestrator.yml"),
+      path.join(opts.target, ".workflow", "orchestrator.yml"),
+      check,
+      ".workflow/orchestrator.yml",
+    );
+    seedIfAbsent(
+      path.join(seedRoot, "flow.yml"),
+      path.join(opts.target, ".workflow", "flow.yml"),
+      check,
+      ".workflow/flow.yml",
+    );
+  } else if (seedAction === "skip-global") {
+    console.log("[skip] --with-sdlc: global install does not seed project flow (use project --target)");
+  } else if (seedAction === "skip-no-flag") {
+    console.log("[skip] sdlc zone seeds: pass --with-sdlc for project-scoped install");
   }
 
   if (scoped && opts.target) {

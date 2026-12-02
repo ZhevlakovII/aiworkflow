@@ -40,8 +40,10 @@ export const SECURITY_DENY: readonly SecurityDenyRule[] = [
   {
     key: "rm_rf",
     // rm -rf / -fr / комбинированные формы / раздельные -r -f
+    // Enforcement is repo-bounded (see security-floor + rm-bounded.ts):
+    // pattern detects the form; deny only when a target escapes repo root.
     pattern: String.raw`\brm\s+(-\w*r\w*f\w*|-\w*f\w*r\w*|-r\s+-f|-f\s+-r|-rf|-fr)\b`,
-    message: "zone-guard: `rm -rf` запрещён.",
+    message: "zone-guard: `rm -rf` вне репозитория запрещён (repo-bounded).",
   },
 ] as const;
 
@@ -63,7 +65,8 @@ export const SECURITY_DENY_POWERSHELL: readonly FlaggedSecurityDenyRule[] = [
       String.raw`(?=[^;|\n]*\s-r(?:e(?:c(?:u(?:r(?:s(?:e)?)?)?)?)?)?(?::\S*)?(?=[\s"')}]|$))` +
       String.raw`(?=[^;|\n]*\s-fo(?:r(?:c(?:e)?)?)?(?::\S*)?(?=[\s"')}]|$))`,
     flags: "i",
-    message: "zone-guard: `Remove-Item -Recurse -Force` (рекурсивное принудительное удаление) запрещено.",
+    message:
+      "zone-guard: `Remove-Item -Recurse -Force` вне репозитория запрещён (repo-bounded).",
   },
   {
     key: "cmd_rd_s_q",
@@ -82,21 +85,14 @@ export const SECURITY_DENY_POWERSHELL: readonly FlaggedSecurityDenyRule[] = [
 // Source: guard-rules.yml `git_mut` — first-word subcommand list. READ
 // subcommands (status/diff/log/rev-parse/show/branch-without-flags) are
 // intentionally absent — they fall through to allow in classify.ts.
+// Narrow rail + dangerous tree mutators only (light containment).
+// Dropped: add/checkout/stash/tag/rm/apply/cherry-pick/rebase/restore.
 export const GIT_MUT: readonly string[] = [
   "commit",
-  "add",
   "push",
   "merge",
   "reset",
-  "checkout",
-  "restore",
   "clean",
-  "stash",
-  "rm",
-  "apply",
-  "cherry-pick",
-  "rebase",
-  "tag",
 ] as const;
 
 // Source: guard-rules.yml `branch_delete.pattern`. `git branch` itself is

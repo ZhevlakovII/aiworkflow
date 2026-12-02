@@ -20,15 +20,15 @@ subcommands:
 
 common:
   --mode <full|key|soft|yolo>   mutually exclusive mode (also -y/--yes => yolo)
-  --flow <omp|opencode|cursor|dsh|all>
+  --flow <opencode|cursor|all>
   --target <dir>                project-scoped install root
   --keep-agents                 never overwrite existing agents/*.md
-  --skip-smoke                  skip omp load-smoke after setup
+  --skip-smoke                  reserved (no load-smoke in live set)
   --check                       dry-run / report only where supported
   -h, --help                    print this usage
 
 live flavors: ${LIVE_FLAVORS.join(", ")}
-rejected flows: claude, codex, both
+rejected flows: omp, dsh, claude, codex, both
 `;
 
 function printUsage(): void {
