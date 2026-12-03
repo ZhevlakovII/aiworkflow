@@ -46,7 +46,7 @@ aiwf head ensure
 
 `full` | `key` | `soft` | `yolo` (`-y` / `--yes` → yolo). TTY без `--mode` → `full`. Non-TTY → `yolo`.
 
-Soft-skip: нет `opencode` CLI → skip с warn. **Cursor** при выборе всегда ставится (stamp `~/.cursor`; CLI/app optional; на macOS детектится `Cursor.app`). Abort только если ставить нечего (например `--flow opencode` без CLI).
+Soft-skip: нет OpenCode (PATH / `~/.opencode/bin` / `OpenCode.app`) → skip с warn. **Cursor** при выборе всегда ставится (stamp `~/.cursor`; CLI/app optional; macOS: `Cursor.app`). Abort только если ставить нечего (например `--flow opencode` без app/CLI).
 
 ## Prerequisites
 

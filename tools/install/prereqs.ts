@@ -27,31 +27,70 @@ function onPath(cmd: string): boolean {
   return (r.status ?? 1) === 0;
 }
 
-/** Cursor: PATH `cursor`, macOS Cursor.app, or Windows LocalAppData Cursor.exe. */
-export function isCursorPresent(): boolean {
-  if (onPath("cursor")) return true;
-  if (process.platform === "darwin") {
-    const home = process.env.HOME || "";
-    for (const p of [
-      "/Applications/Cursor.app",
-      path.join(home, "Applications", "Cursor.app"),
-    ]) {
-      if (p && fs.existsSync(p)) return true;
-    }
-  }
-  if (process.platform === "win32") {
-    const la = process.env.LOCALAPPDATA;
-    if (la) {
-      for (const rel of ["Programs\\cursor\\Cursor.exe", "Programs\\Cursor\\Cursor.exe"]) {
-        if (fs.existsSync(path.join(la, rel))) return true;
-      }
-    }
+function existsAny(paths: readonly string[]): boolean {
+  for (const p of paths) {
+    if (p && fs.existsSync(p)) return true;
   }
   return false;
 }
 
+/** Cursor: PATH `cursor`, macOS Cursor.app, or Windows LocalAppData Cursor.exe. */
+export function isCursorPresent(): boolean {
+  if (onPath("cursor")) return true;
+  const home = process.env.HOME || process.env.USERPROFILE || "";
+  if (process.platform === "darwin") {
+    return existsAny([
+      "/Applications/Cursor.app",
+      path.join(home, "Applications", "Cursor.app"),
+    ]);
+  }
+  if (process.platform === "win32") {
+    const la = process.env.LOCALAPPDATA || "";
+    return existsAny([
+      path.join(la, "Programs", "cursor", "Cursor.exe"),
+      path.join(la, "Programs", "Cursor", "Cursor.exe"),
+    ]);
+  }
+  return false;
+}
+
+/**
+ * OpenCode: PATH `opencode`, install-script bin `~/.opencode/bin/opencode`,
+ * desktop app (macOS OpenCode.app / Windows Programs), or Linux AppImage/deb paths.
+ */
+export function isOpencodePresent(): boolean {
+  if (onPath("opencode")) return true;
+  const home = process.env.HOME || process.env.USERPROFILE || "";
+  if (existsAny([path.join(home, ".opencode", "bin", "opencode")])) return true;
+
+  if (process.platform === "darwin") {
+    return existsAny([
+      "/Applications/OpenCode.app",
+      path.join(home, "Applications", "OpenCode.app"),
+      "/Applications/OpenCode.app/Contents/MacOS/opencode-cli",
+      "/Applications/OpenCode.app/Contents/MacOS/OpenCode",
+    ]);
+  }
+  if (process.platform === "win32") {
+    const la = process.env.LOCALAPPDATA || "";
+    const pf = process.env.ProgramFiles || "";
+    return existsAny([
+      path.join(la, "Programs", "OpenCode", "OpenCode.exe"),
+      path.join(la, "OpenCode", "OpenCode.exe"),
+      path.join(pf, "OpenCode", "OpenCode.exe"),
+    ]);
+  }
+  // linux: deb symlink / user AppImage
+  return existsAny([
+    "/usr/bin/opencode",
+    "/usr/lib/opencode/opencode",
+    path.join(home, "Applications", "OpenCode.AppImage"),
+  ]);
+}
+
 export function isHarnessPresent(id: string): boolean {
   if (id === "cursor") return isCursorPresent();
+  if (id === "opencode") return isOpencodePresent();
   return onPath(id);
 }
 
@@ -64,13 +103,13 @@ export async function probePrereqs(_opts?: {
 }): Promise<PrereqProbe[]> {
   const hard: PrereqProbe[] = HARD_PREREQ_CLIS.map((cli) => ({
     id: cli,
-    kind: "hard" as PrereqKind,
+    kind: "hard" as const,
     cli,
     present: onPath(cli),
   }));
   const soft: PrereqProbe[] = LIVE_PREREQ_CLIS.map((cli) => ({
     id: cli,
-    kind: "soft" as PrereqKind,
+    kind: "soft" as const,
     cli,
     present: isHarnessPresent(cli),
   }));
