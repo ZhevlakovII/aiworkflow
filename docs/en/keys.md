@@ -71,7 +71,7 @@ Raw `git commit|push|merge|reset|clean` denied by hook (narrow GIT_MUT). Use rai
 | dsh | `ports/dsh/` | (stub) | **retired** 2026-12-02 |
 | claude | `ports/claude/` | (stub) | **retired** 2026-12-02 |
 
-**Installer CLI:** primary `node tools/aiwf.ts` (`setup` | `install` | `uninstall` | `head`); modes `full|key|soft|yolo`; soft never overwrites existing shared head; uninstall never touches `~/.config/aiwf`. Live: `opencode` | `cursor` | `all`. Rejected: `omp` | `dsh` | `claude` | `codex` | `both`.
+**Installer CLI:** end-user primary = `aiwf` after bootstrap (`setup` | `install` | `uninstall` | `head`); checkout = `node tools/aiwf.ts`. Modes `full|key|soft|yolo`; soft never overwrites existing shared head; uninstall never touches `~/.config/aiwf`. Live: `opencode` | `cursor` | `all`. Rejected: `omp` | `dsh` | `claude` | `codex` | `both`.
 
 **DSH P1 (2026-11-09):** `gated_merge`, `code_search`/`outline`/`callers` (ast-index), `hooks/dsh-telemetry.ts`, `delegation.yml` seed, setup `--flow all` includes dsh.
 
@@ -97,8 +97,11 @@ Theme stays in flavor OMP config. Product-block never copied into head.
 
 ### Bootstrap (not clone-root)
 
-bootstrap downloads `aiworkflow-install.zip` + neighbor sha256, verifies, extracts to temp cache,
-runs setup from cache, deletes cache **only on success**; on failure retains + prints path.
+bootstrap downloads `aiworkflow-install.zip` + neighbor sha256, verifies, extracts to a **temp** cache,
+syncs payload → stable home (`~/.local/share/aiwf` / `%LOCALAPPDATA%\aiwf` / `$AIWF_HOME`),
+installs shim `~/.local/bin/aiwf` (`aiwf.cmd` on Windows), runs setup from stable home,
+deletes **temp** cache only on success (stable home kept). On failure retains temp + prints path.
+End-user CLI = `aiwf …`, not relative `node tools/aiwf.ts` from `$HOME`.
 Does not delete existing `~/.aiworkflow`. Dest is self-contained with vendored `<dest>/core/src`.
 
 ### Flow membership

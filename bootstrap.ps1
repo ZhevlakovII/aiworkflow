@@ -1,4 +1,4 @@
-# bootstrap.ps1 - one-liner installer for AI Workflow (Windows).
+﻿# bootstrap.ps1 - one-liner installer for AI Workflow (Windows).
 #
 #   irm https://raw.githubusercontent.com/ZhevlakovII/aiworkflow/main/bootstrap.ps1 | iex
 #
@@ -15,10 +15,11 @@
 #   1) Resolve release pin from $env:AIWF_RELEASE (empty|latest|tag|https zip URL)
 #   2) Download aiworkflow-install.zip + neighbor .sha256 over HTTPS (GitHub host allowlist)
 #   3) Verify SHA-256 of the zip BEFORE extract / stamp; on fail retain partial + print path
-#   4) Extract to a temp install cache (not flavor dest, not ~/.config/aiwf, not ~/.aiworkflow)
-#   5) Run node tools/aiwf.ts setup from that cache with forwarded flags
-#   6) On setup success ONLY: delete zip + extracted cache tree
-#   7) On failure: retain cache and print its path
+#   4) Extract to a temp install cache (not flavor dest, not ~/.config/aiwf)
+#   5) Sync payload → stable home (%LOCALAPPDATA%\aiwf or $env:AIWF_HOME)
+#   6) Run node <stable>\tools\aiwf.ts setup; install %USERPROFILE%\.local\bin\aiwf.cmd
+#   7) On setup success ONLY: delete temp zip/extract cache (stable home stays)
+#   8) On failure: retain temp cache and print its path
 # Existing ~/.aiworkflow is NEVER deleted (may be a developer working copy).
 # No git clone as install runtime root.
 #
@@ -66,7 +67,7 @@ Flow (live flavors only):
   default: all
   (claude / codex / both retired from installer UX)
 
-Flags are forwarded to: node tools/aiwf.ts setup (from extracted install cache).
+Flags are forwarded to aiwf setup (from stable home after sync).
 -Yes maps to --mode yolo.
 
 Release pin via env AIWF_RELEASE:
@@ -77,8 +78,10 @@ Release pin via env AIWF_RELEASE:
                        SHA from neighbor .sha256 asset (same release)
 
 Lifecycle:
-  download zip+sha256 -> verify SHA-256 -> extract cache -> node setup from cache
-  -> delete cache only on success; on failure retain + print path
+  download zip+sha256 -> verify -> extract temp -> sync %LOCALAPPDATA%\aiwf
+  -> install %USERPROFILE%\.local\bin\aiwf.cmd -> run setup
+  -> delete temp cache only on success (stable home kept)
+  After bootstrap use: aiwf install|setup|...  (not relative node tools\aiwf.ts from home)
   Does not delete existing ~/.aiworkflow. No git-clone install root.
 
 -WhatIf: print resolved URLs and cache plan; do not download or stamp.
@@ -151,12 +154,57 @@ function Find-PayloadRoot([string]$ExtractDir) {
     throw "extracted zip has no tools/aiwf.ts under $ExtractDir"
 }
 
+function Get-StableHome {
+    if ($env:AIWF_HOME -and $env:AIWF_HOME.Trim()) { return $env:AIWF_HOME.Trim() }
+    if ($env:LOCALAPPDATA -and $env:LOCALAPPDATA.Trim()) {
+        return (Join-Path $env:LOCALAPPDATA 'aiwf')
+    }
+    return (Join-Path $env:USERPROFILE '.local\share\aiwf')
+}
+
+function Sync-PayloadToStable([string]$Src, [string]$Dest) {
+    $tmp = "$Dest.new.$([guid]::NewGuid().ToString('N'))"
+    if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Recurse -Force }
+    New-Item -ItemType Directory -Path $tmp -Force | Out-Null
+    Copy-Item -Path (Join-Path $Src '*') -Destination $tmp -Recurse -Force
+    $marker = Join-Path $tmp 'tools\aiwf.ts'
+    if (-not (Test-Path -LiteralPath $marker)) {
+        Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
+        throw "stable sync missing tools/aiwf.ts under $tmp"
+    }
+    if (Test-Path -LiteralPath $Dest) { Remove-Item -LiteralPath $Dest -Recurse -Force }
+    $parent = Split-Path -Parent $Dest
+    if ($parent -and -not (Test-Path -LiteralPath $parent)) {
+        New-Item -ItemType Directory -Path $parent -Force | Out-Null
+    }
+    Move-Item -LiteralPath $tmp -Destination $Dest
+    return $Dest
+}
+
+function Install-AiwfShim([string]$Stable) {
+    $bindir = Join-Path $env:USERPROFILE '.local\bin'
+    if (-not (Test-Path -LiteralPath $bindir)) {
+        New-Item -ItemType Directory -Path $bindir -Force | Out-Null
+    }
+    $shim = Join-Path $bindir 'aiwf.cmd'
+    $aiwfTs = Join-Path $Stable 'tools\aiwf.ts'
+    @(
+        '@echo off',
+        "REM AI Workflow CLI shim (managed by bootstrap). Stable home: $Stable",
+        "node `"$aiwfTs`" %*"
+    ) | Set-Content -LiteralPath $shim -Encoding ASCII
+    return $shim
+}
+
 $cacheRoot = Join-Path $env:TEMP 'aiwf-bootstrap'
 $cacheDir = Join-Path $cacheRoot ([guid]::NewGuid().ToString('N'))
 $zipPath = Join-Path $cacheDir $ZipName
 $shaPath = Join-Path $cacheDir $ShaName
 $extractDir = Join-Path $cacheDir 'extract'
 $stampOk = $false
+$stableHome = Get-StableHome
+$shimPath = ''
+$aiwfTs = ''
 
 Write-Host "== AI Workflow bootstrap ==" -ForegroundColor Cyan
 try {
@@ -165,9 +213,12 @@ try {
     Write-Host ("zip:     {0}" -f $rel.ZipUrl)
     Write-Host ("sha:     {0}" -f $rel.ShaUrl)
     Write-Host ("cache:   {0}" -f $cacheDir)
+    Write-Host ("stable:  {0}" -f $stableHome)
 
     if ($WhatIf) {
-        Write-Host "WhatIf: would download, verify, extract, then: node tools/aiwf.ts setup ..." -ForegroundColor Yellow
+        Write-Host "WhatIf: would download, verify, extract temp, sync to $stableHome," -ForegroundColor Yellow
+        Write-Host "        install %USERPROFILE%\.local\bin\aiwf.cmd, run setup from stable," -ForegroundColor Yellow
+        Write-Host "        delete temp cache on success (stable home kept)." -ForegroundColor Yellow
         exit 0
     }
 
@@ -184,14 +235,21 @@ try {
     }
     Write-Host "SHA-256 OK ($actual)"
 
-    Write-Host "== extracting to cache ==" -ForegroundColor Cyan
+    Write-Host "== extracting to temp cache ==" -ForegroundColor Cyan
     New-Item -ItemType Directory -Path $extractDir -Force | Out-Null
     Expand-Archive -LiteralPath $zipPath -DestinationPath $extractDir -Force
     $payloadRoot = Find-PayloadRoot $extractDir
-    $aiwfTs = Join-Path $payloadRoot 'tools\aiwf.ts'
     Write-Host "payload: $payloadRoot"
 
-    Write-Host "== running node tools/aiwf.ts setup from cache ==" -ForegroundColor Cyan
+    Write-Host "== syncing payload to stable home ==" -ForegroundColor Cyan
+    $stableHome = Sync-PayloadToStable $payloadRoot $stableHome
+    $aiwfTs = Join-Path $stableHome 'tools\aiwf.ts'
+    Write-Host "stable:  $stableHome"
+
+    $shimPath = Install-AiwfShim $stableHome
+    Write-Host "shim:    $shimPath"
+
+    Write-Host "== running aiwf setup from stable home ==" -ForegroundColor Cyan
     $nodeArgs = @($aiwfTs, 'setup')
     if ($Yes) { $nodeArgs += @('--mode', 'yolo') }
     elseif ($Mode) { $nodeArgs += @('--mode', $Mode) }
@@ -210,21 +268,25 @@ try {
 }
 catch {
     Write-Host "ERROR: $_" -ForegroundColor Red
-    Write-Host "setup/stamp failed; retained cache: $cacheDir" -ForegroundColor Yellow
+    Write-Host "setup/stamp failed; retained temp cache: $cacheDir" -ForegroundColor Yellow
+    if ($stableHome) { Write-Host "stable home (if synced): $stableHome" -ForegroundColor Yellow }
     exit 1
 }
 
 if ($stampOk) {
-    Write-Host "== stamp OK; deleting install cache ==" -ForegroundColor Cyan
+    Write-Host "== stamp OK; deleting temp download cache ==" -ForegroundColor Cyan
     try {
         Remove-Item -LiteralPath $cacheDir -Recurse -Force -ErrorAction Stop
-        Write-Host "cache removed: $cacheDir"
+        Write-Host "temp cache removed: $cacheDir"
     } catch {
-        Write-Host "WARN: could not fully delete cache at $cacheDir : $_" -ForegroundColor Yellow
+        Write-Host "WARN: could not fully delete temp cache at $cacheDir : $_" -ForegroundColor Yellow
     }
     Write-Host "bootstrap done (flow: $Flow)." -ForegroundColor Green
+    Write-Host "CLI: $shimPath"
+    Write-Host "     (add %USERPROFILE%\.local\bin to PATH, then: aiwf install cursor --target . --with-sdlc)"
+    Write-Host "     or: node $aiwfTs ..."
     exit 0
 }
 
-Write-Host "retained cache: $cacheDir" -ForegroundColor Yellow
+Write-Host "retained temp cache: $cacheDir" -ForegroundColor Yellow
 exit 1

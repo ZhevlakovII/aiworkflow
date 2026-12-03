@@ -15,10 +15,11 @@
 #   1) Resolve release pin from AIWF_RELEASE (empty|latest|tag|https zip URL)
 #   2) Download aiworkflow-install.zip + neighbor .sha256 over HTTPS (GitHub host allowlist)
 #   3) Verify SHA-256 of the zip BEFORE extract / stamp; on fail retain partial + print path
-#   4) Extract to a temp install cache (not flavor dest, not ~/.config/aiwf, not ~/.aiworkflow)
-#   5) Run node tools/aiwf.ts setup from that cache with forwarded flags
-#   6) On setup success ONLY: delete zip + extracted cache tree
-#   7) On failure: retain cache and print its path
+#   4) Extract to a temp install cache (not flavor dest, not ~/.config/aiwf)
+#   5) Sync payload → stable home (~/.local/share/aiwf or $AIWF_HOME / $XDG_DATA_HOME/aiwf)
+#   6) Run node <stable>/tools/aiwf.ts setup; install ~/.local/bin/aiwf shim
+#   7) On setup success ONLY: delete temp zip/extract cache (stable home stays)
+#   8) On failure: retain temp cache and print its path
 # Existing ~/.aiworkflow is NEVER deleted (may be a developer working copy).
 # No git clone as install runtime root.
 #
@@ -47,7 +48,7 @@ Flow (live flavors), via --flow:
   default: all
   (claude / codex / both retired from installer UX)
 
-Forwarded to node tools/aiwf.ts setup (examples):
+Forwarded to aiwf setup (examples):
   --yes / -y (-> --mode yolo), --mode full|key|soft|yolo,
   --skip-smoke, --flow <name>, --target <dir>, --keep-agents, --check
 
@@ -59,8 +60,10 @@ Release pin via env AIWF_RELEASE:
                        SHA from neighbor .sha256 asset (same release)
 
 Lifecycle:
-  download zip+sha256 -> verify SHA-256 -> extract cache -> node setup from cache
-  -> delete cache only on success; on failure retain + print path
+  download zip+sha256 -> verify -> extract temp -> sync ~/.local/share/aiwf
+  -> install ~/.local/bin/aiwf -> run setup from stable home
+  -> delete temp cache only on success (stable home kept)
+  After bootstrap use: aiwf install|setup|…  (not relative node tools/aiwf.ts from \$HOME)
   Does not delete existing ~/.aiworkflow. No git-clone install root.
 
 --what-if: print resolved URLs and cache plan; do not download or stamp.
@@ -339,6 +342,53 @@ cache_root() {
   fi
 }
 
+# Persistent install home (CLI lives here after bootstrap). Not ~/.aiworkflow (dev checkout).
+stable_home() {
+  if [ -n "${AIWF_HOME:-}" ]; then
+    printf '%s\n' "$AIWF_HOME"
+  elif [ -n "${XDG_DATA_HOME:-}" ]; then
+    printf '%s\n' "${XDG_DATA_HOME}/aiwf"
+  else
+    printf '%s\n' "${HOME}/.local/share/aiwf"
+  fi
+}
+
+sync_payload_to_stable() {
+  local src="$1" dest="$2"
+  local tmp="${dest}.new.$$"
+  rm -rf "$tmp"
+  mkdir -p "$tmp"
+  # portable copy of tree contents
+  if command -v rsync >/dev/null 2>&1; then
+    rsync -a --delete "$src"/ "$tmp"/
+  else
+    cp -R "$src"/. "$tmp"/
+  fi
+  if [ ! -f "$tmp/tools/aiwf.ts" ]; then
+    echo "ERROR: stable sync missing tools/aiwf.ts under $tmp" >&2
+    rm -rf "$tmp"
+    return 1
+  fi
+  rm -rf "$dest"
+  mkdir -p "$(dirname "$dest")"
+  mv "$tmp" "$dest"
+  printf '%s\n' "$dest"
+}
+
+install_aiwf_shim() {
+  local stable="$1"
+  local bindir="${HOME}/.local/bin"
+  local shim="${bindir}/aiwf"
+  mkdir -p "$bindir"
+  cat >"$shim" <<EOF
+#!/bin/sh
+# AI Workflow CLI shim (managed by bootstrap). Stable home: ${stable}
+exec node "${stable}/tools/aiwf.ts" "\$@"
+EOF
+  chmod +x "$shim"
+  printf '%s\n' "$shim"
+}
+
 ZIP_URL=""; SHA_URL=""; LABEL=""; MODE=""
 if ! resolve_release_urls; then
   exit 2
@@ -373,11 +423,15 @@ echo "cache:   ${CACHE_DIR}"
 echo "zip:     ${ZIP_URL}"
 echo "sha256:  ${SHA_URL}"
 
+STABLE_HOME="$(stable_home)"
+echo "stable:  ${STABLE_HOME}"
+
 if [ "$WHAT_IF" -eq 1 ]; then
   echo ""
-  echo "WhatIf: would download zip+sha256, verify SHA-256, extract to cache,"
-  echo "        run tools/setup.sh from cache with forwarded flags, then"
-  echo "        delete cache only on setup success; retain+print path on failure."
+  echo "WhatIf: would download zip+sha256, verify SHA-256, extract to temp cache,"
+  echo "        sync payload → ${STABLE_HOME}, install ~/.local/bin/aiwf,"
+  echo "        run node ${STABLE_HOME}/tools/aiwf.ts setup …,"
+  echo "        delete temp cache only on success (stable home kept)."
   echo "        Existing ~/.aiworkflow is never deleted. No git clone."
   exit 0
 fi
@@ -466,14 +520,24 @@ PY
 fi
 
 PAYLOAD_ROOT="$(find_payload_root "$EXTRACT_DIR")"
-AIWF_TS="${PAYLOAD_ROOT}/tools/aiwf.ts"
 echo "payload: ${PAYLOAD_ROOT}"
 
-if [ ! -f "$AIWF_TS" ]; then
-  echo "ERROR: missing ${AIWF_TS}" >&2
+if [ ! -f "${PAYLOAD_ROOT}/tools/aiwf.ts" ]; then
+  echo "ERROR: missing ${PAYLOAD_ROOT}/tools/aiwf.ts" >&2
   echo "retained cache: ${CACHE_DIR}" >&2
   exit 1
 fi
+
+echo "== syncing payload to stable home =="
+if ! STABLE_HOME="$(sync_payload_to_stable "$PAYLOAD_ROOT" "$STABLE_HOME")"; then
+  echo "retained cache: ${CACHE_DIR}" >&2
+  exit 1
+fi
+AIWF_TS="${STABLE_HOME}/tools/aiwf.ts"
+echo "stable:  ${STABLE_HOME}"
+
+SHIM_PATH="$(install_aiwf_shim "$STABLE_HOME")"
+echo "shim:    ${SHIM_PATH}"
 
 # Map legacy --yes/-y to --mode yolo for the Node CLI.
 NODE_ARGS=(setup)
@@ -489,7 +553,7 @@ while [ $i -lt ${#SETUP_ARGS[@]} ]; do
   i=$((i + 1))
 done
 
-echo "== running node tools/aiwf.ts setup from cache =="
+echo "== running aiwf setup from stable home =="
 # curl|bash feeds this script on stdin. Detach child stdin: tty or /dev/null.
 set +e
 if [ -r /dev/tty ]; then
@@ -501,7 +565,8 @@ rc=$?
 set -e
 if [ "$rc" -ne 0 ]; then
   echo "ERROR: setup exited with code ${rc}" >&2
-  echo "retained cache: ${CACHE_DIR}" >&2
+  echo "retained temp cache: ${CACHE_DIR}" >&2
+  echo "stable home kept: ${STABLE_HOME}" >&2
   exit "$rc"
 fi
 
@@ -509,11 +574,14 @@ fi
 STAMP_OK=1
 trap - EXIT
 
-echo "== stamp OK; deleting install cache =="
+echo "== stamp OK; deleting temp download cache =="
 if rm -rf "$CACHE_DIR"; then
-  echo "cache removed: ${CACHE_DIR}"
+  echo "temp cache removed: ${CACHE_DIR}"
 else
-  echo "WARN: could not fully delete cache at ${CACHE_DIR}" >&2
+  echo "WARN: could not fully delete temp cache at ${CACHE_DIR}" >&2
 fi
 echo "bootstrap done (flow: ${FLOW_LOG})."
+echo "CLI: ${SHIM_PATH}"
+echo "     (ensure ~/.local/bin is on PATH, then: aiwf install cursor --target . --with-sdlc)"
+echo "     or: node ${AIWF_TS} …"
 exit 0
