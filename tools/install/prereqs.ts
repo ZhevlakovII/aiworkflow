@@ -27,9 +27,18 @@ function onPath(cmd: string): boolean {
   return (r.status ?? 1) === 0;
 }
 
-/** Cursor: PATH `cursor` or Windows LocalAppData Cursor.exe paths. */
+/** Cursor: PATH `cursor`, macOS Cursor.app, or Windows LocalAppData Cursor.exe. */
 export function isCursorPresent(): boolean {
   if (onPath("cursor")) return true;
+  if (process.platform === "darwin") {
+    const home = process.env.HOME || "";
+    for (const p of [
+      "/Applications/Cursor.app",
+      path.join(home, "Applications", "Cursor.app"),
+    ]) {
+      if (p && fs.existsSync(p)) return true;
+    }
+  }
   if (process.platform === "win32") {
     const la = process.env.LOCALAPPDATA;
     if (la) {

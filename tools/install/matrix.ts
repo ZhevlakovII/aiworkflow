@@ -1,5 +1,6 @@
 // matrix — live flavor flow expansion + soft-skip/abort policy.
-// Contract: AD-flavor-registry + AD-soft-skip-abort-policy.
+// Contract: AD-flavor-registry + AD-soft-skip-abort-policy (relaxed 2026-12-03:
+// default `all` must not abort when only cursor remains / cursor stamps without CLI).
 
 import type { FlavorId } from "./registry.ts";
 
@@ -38,15 +39,16 @@ export function expandFlow(flow: string): FlavorId[] {
 export type SoftSkipResult = {
   installable: FlavorId[];
   skipped: FlavorId[];
-  /** When true, caller must exit non-zero (selected non-cursor empty after probes). */
+  /** When true, caller must exit non-zero (nothing left to install). */
   abort: boolean;
   reason?: string;
 };
 
 /**
- * Soft-skip flavors whose harness CLI is absent; allow cursor-only;
- * abort if selected non-cursor selection resolves to nothing installable.
- * Cursor may soft-skip when absent; cursor-only selection never aborts via this rule.
+ * Soft-skip flavors whose harness CLI is absent.
+ * Cursor is always installable when selected (stamps ~/.cursor; CLI/app optional).
+ * Abort only when nothing remains installable (e.g. flow=opencode and CLI absent).
+ * Default `all` with only cursor → install cursor, skip opencode, no abort.
  */
 export function softSkip(
   selected: readonly FlavorId[],
@@ -56,21 +58,16 @@ export function softSkip(
   const installable: FlavorId[] = [];
   const skipped: FlavorId[] = [];
   for (const id of selected) {
-    // Cursor soft-skips when absent (like harnesses); presence set may include "cursor".
-    if (have.has(id)) installable.push(id);
+    if (id === "cursor" || have.has(id)) installable.push(id);
     else skipped.push(id);
   }
-  const selectedNonCursor = selected.filter((id) => id !== "cursor");
-  const installableNonCursor = installable.filter((id) => id !== "cursor");
-  // Abort when user selected any non-cursor flavor and none remain installable.
-  // Cursor-only selection (selectedNonCursor empty) is always OK even if empty/skipped.
-  const abort = selectedNonCursor.length > 0 && installableNonCursor.length === 0;
+  const abort = selected.length > 0 && installable.length === 0;
   return {
     installable,
     skipped,
     abort,
     reason: abort
-      ? "selected non-cursor flavors have no installable harness CLI after soft-skip"
+      ? "no installable harness after soft-skip (need a present CLI, or include cursor)"
       : undefined,
   };
 }

@@ -21,16 +21,31 @@ describe("softSkip", () => {
     assert.deepEqual(r.installable, ["cursor"]);
   });
 
-  it("aborts when selected non-cursor becomes empty", () => {
+  it("all with only cursor present: install cursor, skip opencode, no abort", () => {
     const r = softSkip(["opencode", "cursor"], new Set(["cursor"]));
-    assert.equal(r.abort, true);
+    assert.equal(r.abort, false);
     assert.deepEqual(r.installable, ["cursor"]);
+    assert.deepEqual(r.skipped, ["opencode"]);
   });
 
-  it("soft-skips absent harness but keeps present", () => {
+  it("all with neither CLI: still installs cursor (stamp), skips opencode", () => {
+    const r = softSkip(["opencode", "cursor"], new Set());
+    assert.equal(r.abort, false);
+    assert.deepEqual(r.installable, ["cursor"]);
+    assert.deepEqual(r.skipped, ["opencode"]);
+  });
+
+  it("soft-skips absent cursor CLI but keeps present opencode; cursor still stamps", () => {
     const r = softSkip(["opencode", "cursor"], new Set(["opencode"]));
     assert.equal(r.abort, false);
-    assert.deepEqual(r.installable, ["opencode"]);
-    assert.deepEqual(r.skipped, ["cursor"]);
+    assert.deepEqual(r.installable, ["opencode", "cursor"]);
+    assert.deepEqual(r.skipped, []);
+  });
+
+  it("aborts only when nothing installable (opencode-only, CLI absent)", () => {
+    const r = softSkip(["opencode"], new Set());
+    assert.equal(r.abort, true);
+    assert.deepEqual(r.installable, []);
+    assert.deepEqual(r.skipped, ["opencode"]);
   });
 });
