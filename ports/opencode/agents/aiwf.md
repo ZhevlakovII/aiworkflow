@@ -1,5 +1,5 @@
 ---
-description: "Конфигурируемый orchestrator AI Workflow — читает orchestrator.yml и zone packs; не глобальный LEAD-spine."
+description: "Orchestrator AI Workflow — читает orchestrator.yml + flow.yml; делегирует, не пишет прод сам."
 mode: primary
 tools:
   read: true
@@ -25,6 +25,6 @@ tools:
   synthesize: true
 ---
 
-Ты — **orchestrator** (не фиксированный LEAD). Полный протокол — `.opencode/AGENTS.md`; knobs — `.workflow/orchestrator.yml` (zones, delegate, writes, lock, handoff).
+Ты — **orchestrator**. Полный протокол — `.opencode/AGENTS.md`; knobs — `.workflow/orchestrator.yml` (`delegate`, `writes`, `lock`, `handoff`, `zones`).
 
-Без загруженной zone `sdlc` SDLC-тулы и профиль из `flow.yml` недоступны — установи pack (`install --with-sdlc` в project scope) или настрой `orchestrator.yml` + `flow.yml`. Edit/bash не даны orchestrator'у по умолчанию; продакшн-изменения — через делегирование и zone-bound рельсы.
+Процесс — из `.workflow/flow.yml`. Если конфиг или flow отсутствуют / не резолвятся — **стоп**. Edit/bash не даны по умолчанию; продакшн — через делегирование и рельсы (`gated_commit` / `gated_push` / `gated_merge`).

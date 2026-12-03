@@ -17,15 +17,15 @@ export function requireSdlcZone(cwd: string): RequireSdlcResult {
     return {
       ok: false,
       error:
-        "sdlc zone required: missing .workflow/orchestrator.yml — " +
-        "project install with --with-sdlc or add zones: [sdlc] manually",
+        "flow required: missing .workflow/orchestrator.yml — " +
+        "need orchestrator.yml with zones including sdlc and .workflow/flow.yml",
     };
   }
   if (!loaded.config.zones.includes("sdlc")) {
     const listed = loaded.config.zones.length ? loaded.config.zones.join(", ") : "[]";
     return {
       ok: false,
-      error: `sdlc zone required: orchestrator zones [${listed}] — add 'sdlc' and .workflow/flow.yml`,
+      error: `flow required: orchestrator zones [${listed}] — need 'sdlc' and .workflow/flow.yml`,
     };
   }
   return { ok: true };

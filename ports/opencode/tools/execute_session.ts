@@ -122,9 +122,9 @@ function formatCheck(evaled: StagedZoneEval): string {
 
 export default tool({
   description:
-    "In-session execute driver (B2b default). Steps: begin | check | done. " +
-    "Calls judge + zoneCheck only — lead spawns executor/domain-dev as native agents. " +
-    "Never spawns models. After done → use gated_commit.",
+    "Execute stage driver. Steps: begin | check | done. " +
+    "Runs judge + zoneCheck; orchestrator spawns executor/domain agent. " +
+    "Does not spawn models. After done → gated_commit.",
   args: {
     step: tool.schema.enum(STEPS).describe("begin | check | done"),
     task: tool.schema.string().describe("path to locked execute task-file"),

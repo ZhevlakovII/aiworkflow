@@ -3,7 +3,7 @@ name: aiwf-gate
 description: Mechanical design gate (gate-lint) — not free judgment
 ---
 
-Mechanical lint, invoked by `aiwf-design` or when a resolved `sdlc` profile lists `gate`. Not a product-global spine step.
+Mechanical lint, invoked by `aiwf-design` or when a resolved profile lists `gate`.
 
 ```
 node "<clone>/core/src/design/gate-lint-cli.ts" --task <t> --spec <s> --adr <a>

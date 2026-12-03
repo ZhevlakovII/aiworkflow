@@ -10,9 +10,9 @@ import { gatedCommit } from "../../../core/src/rails/commit.ts";
 
 export default tool({
   description:
-    "Единственный разрешённый путь к коммиту (raw `git commit` заблокирован). Core-рельс: `git add -A` → " +
-    "zone-check staged (operator_zone) → quality-gate (явный gate / зона task-file через design/gate-setup / " +
-    "policy.quality_gate.cmd) → commit с трейлером [omp-rail:commit] только на зелёном. rail.level=none/beyond-reach → отказ.",
+    "Единственный разрешённый путь к коммиту (raw `git commit` заблокирован). Рельс: `git add -A` → " +
+    "zone-check staged → quality-gate (явный gate / зона task-file / policy) → commit только на зелёном. " +
+    "rail.level=none/beyond-reach → отказ.",
   args: {
     message: tool.schema.string().describe("commit message"),
     gate: tool.schema

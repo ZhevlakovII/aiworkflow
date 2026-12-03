@@ -10,11 +10,10 @@ import { gatedMerge } from "../../../core/src/rails/merge.ts";
 
 export default tool({
   description:
-    "Автономный merge (raw `git merge` заблокирован). Core-рельс CAPABILITY-PROBE по классу: green-gate / " +
+    "Автономный merge (raw `git merge` заблокирован). Рельс CAPABILITY-PROBE по классу: green-gate / " +
     "clean-rebase / forced-critic (feature,refactor) / rollback. Недоступна → insufficient (мёржит человек). " +
-    "security/migration — нужен allowRisky. Секвенс: probe → merge --no-ff → трейлер [omp-rail:merge] → " +
-    "свежий gate на результате → RED? откат. Gate: явный gate → зона task-file (design/gate-setup) → " +
-    "policy.quality_gate.cmd (`.workflow/gate.cmd` больше НЕ читается). dryRun останавливается после probe.",
+    "security/migration — нужен allowRisky. Секвенс: probe → merge --no-ff → свежий gate → RED? откат. " +
+    "Gate: явный gate → зона task-file → policy. dryRun останавливается после probe.",
   args: {
     branch: tool.schema.string().describe("feature-ветка для merge"),
     base: tool.schema.string().optional().describe("базовая ветка (дефолт main/master)"),

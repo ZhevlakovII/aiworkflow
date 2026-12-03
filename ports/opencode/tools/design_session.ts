@@ -65,9 +65,9 @@ function hasCriticRecord(events: StageJournalEvent[]): boolean {
 
 export default tool({
   description:
-    "In-session design driver (B2a default). Steps: begin | gate | critic-record | lock. " +
-    "Calls B1 judge + gateLint only — lead spawns producer/critic as native agents. " +
-    "Never spawns models. After lock → use gated_commit.",
+    "Design stage driver. Steps: begin | gate | critic-record | lock. " +
+    "Runs judge + gateLint; orchestrator spawns producer/critic. " +
+    "Does not spawn models. After lock → gated_commit.",
   args: {
     step: tool.schema.enum(STEPS).describe("begin | gate | critic-record | lock"),
     task: tool.schema.string().describe("path to locked design task-file"),

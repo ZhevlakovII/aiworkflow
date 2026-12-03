@@ -3,15 +3,15 @@ name: aiwf-roadmap
 description: Roadmap stage — judge begin → roadmapper in zone → check → done → rail commit
 ---
 
-Optional. Requires zone `sdlc` in `.workflow/orchestrator.yml` and `.workflow/flow.yml` (project install: `--with-sdlc`).
+Requires `.workflow/orchestrator.yml` and `.workflow/flow.yml`. If missing — **stop**.
 
 Requires task `generation: spec-roadmap` (legacy sp-adr → use `aiwf-scaffold` only with the scaffold lever).
 
-**Zone + profile gate:**
+**Profile gate:**
 
 1. Read `.workflow/orchestrator.yml` and `.workflow/flow.yml`. Resolve profile: `task.profile` → repo `default` → else **stop**.
 2. If `roadmap` is **not** in `profiles.<name>.stages` — **stop** (profile MISROUTE).
-3. Predecessors (for example design-lock) are what the judge requires for this profile, not a global spine. Cursor has no `roadmap_session` tool.
+3. Predecessors (for example design-lock) are what the judge requires for this profile.
 
 **Mechanical steps** (only after the gate):
 

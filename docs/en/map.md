@@ -8,16 +8,16 @@ Product tree for AI Workflow (harness-neutral SDLC layer).
 | `core/` | Engine: rails L1–L3, judge/stage, gate-lint, render, command-hook / zone guards. |
 | `tools/` | Node CLI `tools/aiwf.ts` + `tools/install/**`, thin setup/bootstrap shells, adapters, templates. |
 | `ports/<client>/` | **Port SRC** — live: `opencode`, `cursor`; `ports/omp/`, `ports/dsh/`, `ports/claude/` — empty RETIRED stubs (2026-12-02). |
-| `zones/<id>/` | **Installable zone pack SRC** (manifest + seeds; e.g. `zones/sdlc/`). Pack runtime under `core/src/zones/<id>/`. |
-| `.workflow/` | Tasks, ledger, stage journals, active-zone; `orchestrator.yml` + optional `flow.yml` when a zone is installed. |
+| `zones/<id>/` | **Product packaging** (manifest + seeds; e.g. `zones/sdlc/`). Does **not** appear as a folder in the consumer repo. Runtime under `core/src/zones/<id>/`. |
+| `.workflow/` | Tasks, ledger, stage journals, active-zone; `orchestrator.yml` + optional `flow.yml`. |
 
 ## Install destinations
 
-**Two layers:** (1) optional global flavor install (`node tools/aiwf.ts install <flavor>`); (2) **project install** `--target <repo>` stamps `.<client>/` in the repo and (with `--with-sdlc`) tracks `.workflow/orchestrator.yml` + `.workflow/flow.yml` + zone pack `sdlc`.
+**Two layers:** (1) optional global flavor install (`node tools/aiwf.ts install <flavor>`); (2) **project install** `--target <repo>` stamps `.<client>/` (`.opencode` / `.cursor`) and with `--with-sdlc` seeds tracked `.workflow/orchestrator.yml` + `.workflow/flow.yml`. **Consumers never get a `zones/` folder** — flow already lives in `.workflow` and complements the global harness.
 
 Installers copy `ports/<client>/` (SRC) → consumer dest. OpenCode dogfood in this repo = project install at repo root (`--target . --with-sdlc`); live `.opencode/` is gitignored (managed block); port SRC lives in `ports/opencode/`.
 
-Project overlays belong in the **consumer** project, not in canon. Empty zonemap is not seeded.
+Project overlays belong in the **consumer** project, not in canon. Empty zonemap is not seeded. Agent-facing `AGENTS.md` / lead rule = behavior only; product tree lives here.
 
 ## Public dist
 
@@ -30,13 +30,13 @@ Project overlays belong in the **consumer** project, not in canon. Empty zonemap
 - Install dest (each flavor) vendors `core/src` at `<dest>/core/src`; bootstrap cache and `~/.aiworkflow` are not runtime roots.
 - Live installer flavors: `opencode` | `cursor` (preset `all`). Retired from UX: `omp` | `dsh` | `claude` | `codex` | `both`. Modes: `full` | `key` | `soft` | `yolo`.
 - Uninstall = managed flavor trees only; shared head never purged.
-## Orchestrator + zone packs
+## Orchestrator + process in-repo
 
-Global surface is a **thin orchestrator**: `.workflow/orchestrator.yml` + zone loader in `core/src/orchestrator/`. Empty `zones` → no zone behavior until a pack is installed.
+Global surface is a **thin orchestrator**: `.workflow/orchestrator.yml` + loader in `core/src/orchestrator/`. The `zones` key is an opaque runtime token (packaging lives in our `zones/`); empty → no process flow and empty hook bindings.
 
-**No global always-on stage spine.** Stages and profiles come from an **installed zone** and repo `.workflow/flow.yml` (for `sdlc`, profile membership). Without a zone, SDLC session flow is not the product default.
+**No global always-on stage spine.** Stages and profiles live in repo-local `.workflow/flow.yml` (for `sdlc`, profile membership). Without a seeded flow, SDLC session flow is not the product default.
 
-Canon roles render into port agents; who runs when is zone + task. Historical spine / generation notes — `docs/en/keys.md` (some superseded).
+Canon roles render into port agents; who runs when is process + task, not an encyclopedia in AGENTS. Historical spine / generation notes — `docs/en/keys.md` (some superseded).
 
 ## Live docs
 

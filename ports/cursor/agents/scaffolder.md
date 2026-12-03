@@ -30,4 +30,4 @@ tools: "Read, Grep, Shell, Write, Write"
 **Discovery через `ast-index` (Shell), не mass-grep:** `ast-index class/symbol/outline/callers/usages`.
 
 Возврат: pointer на изменённые файлы + узкая сводка + явные scope-escapes/uncertainty. Не тело.
-Не проси обхода zone-guard. Не трогаешь `.git`/`.omp`/`.workflow`/чужие зоны. Коммит — не сам, а через rail CLI `node <clone>/core/src/rails/cli.ts commit` (оркестратор).
+Не проси обхода zone-guard. Не трогаешь `.git`/`.cursor`/`.workflow`/чужие зоны. Коммит — не сам, а через skill `aiwf-commit` (оркестратор).

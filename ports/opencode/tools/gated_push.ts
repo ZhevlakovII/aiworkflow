@@ -9,8 +9,8 @@ import { gatedPush } from "../../../core/src/rails/push.ts";
 export default tool({
   description:
     "Единственный путь к push (raw `git push` заблокирован; `git merge` — отдельный merge-тул). " +
-    "Core-рельс: ветка не protected, дерево чистое, есть коммиты вперёд → push -u; опц. PR через gh. " +
-    "rail.level=none/beyond-reach (< push) → отказ. dryRun проверяет гейты без реального push.",
+    "Рельс: ветка не protected, дерево чистое, есть коммиты вперёд → push -u; опц. PR через gh. " +
+    "rail.level=none/beyond-reach → отказ. dryRun проверяет гейты без реального push.",
   args: {
     remote: tool.schema.string().optional().describe("remote (дефолт origin)"),
     protected: tool.schema.string().optional().describe("protected-ветки csv (дефолт main,master)"),

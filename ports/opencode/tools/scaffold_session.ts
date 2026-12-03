@@ -92,9 +92,9 @@ function formatCheck(evaled: StagedZoneEval): string {
 
 export default tool({
   description:
-    "In-session scaffold driver (between design lock and execute). Steps: begin | check | done. " +
-    "Calls judge + zoneCheck only — lead spawns fixed scaffolder as native agent. " +
-    "Never spawns models. After done → use gated_commit.",
+    "Scaffold stage driver (legacy; between design lock and execute). Steps: begin | check | done. " +
+    "Runs judge + zoneCheck; orchestrator spawns scaffolder. " +
+    "Does not spawn models. After done → gated_commit.",
   args: {
     step: tool.schema.enum(STEPS).describe("begin | check | done"),
     task: tool.schema.string().describe("path to locked scaffold task-file"),

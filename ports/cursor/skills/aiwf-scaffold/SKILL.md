@@ -5,15 +5,15 @@ description: Scaffold stage — legacy + scaffold lever only; new work uses aiwf
 
 **Legacy only.** Retired from the default path. Do not delete this skill. On `generation: spec-roadmap` use `aiwf-roadmap` when that stage is in the profile.
 
-Optional. Requires zone `sdlc` in `.workflow/orchestrator.yml` and `.workflow/flow.yml` (project install: `--with-sdlc`).
+Requires `.workflow/orchestrator.yml` and `.workflow/flow.yml`. If missing — **stop**.
 
 This skill remains for **legacy** `generation: sp-adr` (or absent) **with** the scaffold lever on only.
 
-**Zone + profile gate:**
+**Profile gate:**
 
 1. Read `.workflow/orchestrator.yml` and `.workflow/flow.yml`. Resolve profile: `task.profile` → repo `default` → else **stop**.
 2. If `scaffold` is **not** in `profiles.<name>.stages` (typical) — **stop**, unless an explicit legacy lever / `generation: sp-adr`.
-3. Cursor has no `scaffold_session` tool. On `generation: spec-roadmap` the judge refuses this stage.
+3. On `generation: spec-roadmap` the judge refuses this stage.
 
 **Mechanical steps** (only after the gate):
 

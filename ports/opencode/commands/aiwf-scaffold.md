@@ -2,7 +2,7 @@
 description: "Scaffold-стадия (legacy, sp-adr): scaffold_session; не default path"
 ---
 
-> Опциональный алиас. Требует zone `sdlc` в `.workflow/orchestrator.yml` + `.workflow/flow.yml` (project install: `--with-sdlc`).
+> Требует `.workflow/orchestrator.yml` + `.workflow/flow.yml`. Если нет — стоп.
 
 **Legacy.** На `generation: spec-roadmap` тула отказывает — используй roadmap из профиля, если он есть.
 

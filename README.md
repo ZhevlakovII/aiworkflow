@@ -1,14 +1,14 @@
 # AI Workflow
 
-Harness-neutral **orchestrator** + installable zone packs (default SDLC: `zones/sdlc/`). Enforcement в коде на чекпоинтах (рельсы L1–L3, zone-guards, gate-lint) — **enforcement > instruction**, не промпты.
+Harness-neutral **orchestrator**. Enforcement в коде на чекпоинтах (рельсы L1–L3, zone-guards, gate-lint) — **enforcement > instruction**, не промпты.
 
 **Живые доки (RU):** [`docs/map.md`](docs/map.md) · [`docs/status.md`](docs/status.md) · [`docs/keys.md`](docs/keys.md). EN → [`docs/en/`](docs/en/).
 
 ## Что это
 
-- **Тонкий глобальный shell** — читай `.workflow/orchestrator.yml` (`delegate`, `writes`, `zones`, `lock`, `handoff`); zone loader в `core/`.
-- **Процесс в репо** — после project install с `--with-sdlc`: `.workflow/flow.yml`, профили стадий, SDLC skills/tools из zone pack (не глобальный always-on spine в AGENTS).
-- **Ports-as-SRC** — live: `ports/opencode/`, `ports/cursor/`; `omp`/`dsh`/`claude` — RETIRED stubs (2026-12-02). Install: `node tools/aiwf.ts` (`opencode`|`cursor`).
+- **Тонкий глобальный shell** — `.workflow/orchestrator.yml` (`delegate`, `writes`, `zones`, `lock`, `handoff`); loader в `core/`.
+- **Процесс в репо** — после project install с `--with-sdlc`: `.workflow/orchestrator.yml` + `.workflow/flow.yml` (+ штамп `.<client>/`). У consumer **нет** папки `zones/` — флоу уже в `.workflow` и дополняет глобальный harness. `zones/` — packaging нашего продукта.
+- **Ports** — live: `ports/opencode/`, `ports/cursor/`. Install: `node tools/aiwf.ts` (`opencode`|`cursor`).
 
 ## Установка
 
@@ -30,8 +30,8 @@ node tools/aiwf.ts install opencode --target . --with-sdlc
 | `core/` | Рельсы, judge, orchestrator, zones runtime |
 | `tools/` | CLI `tools/aiwf.ts`, installers |
 | `ports/<client>/` | SRC порта харнесса |
-| `zones/<id>/` | Installable zone pack (напр. `sdlc`) |
-| `.workflow/` | Task-контракты, ledger; `orchestrator.yml` + `flow.yml` при zone |
+| `zones/<id>/` | Packaging продукта (seeds → consumer `.workflow`, не папка `zones/` у пользователя) |
+| `.workflow/` | Task-контракты, ledger; `orchestrator.yml` + `flow.yml` |
 
 ## Инварианты
 

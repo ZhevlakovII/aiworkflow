@@ -12,7 +12,7 @@ tools: "Read, Grep, Shell, Write, Write"
 2. Acceptance criteria и какие тесты писать (TDD shelves) — без полного impl.
 3. Каждый phase/AC трассируется к SP/FR/boundary id из залоченного spec (`covers`).
 
-**ОБЯЗАТЕЛЬНО — машиночитаемые блоки (их парсит детерминированный gate-линтер `core/src/design/gate-lint-cli.ts`).** В дополнение к прозе, для каждого AC эмить fenced-блок:
+**ОБЯЗАТЕЛЬНО — машиночитаемые блоки (их парсит детерминированный gate-линтер).** В дополнение к прозе, для каждого AC эмить fenced-блок:
 ```ac
 id: AC-<kebab>
 covers: SP-<a> | FR-<b>                              # существующие id из product spec
@@ -35,4 +35,4 @@ covers на несуществующий SP/FR, orphan phase/AC без covers �
 **Discovery через `ast-index` (Shell), не mass-grep:** `ast-index class/symbol/outline/callers/usages`.
 
 Возврат: pointer на изменённые файлы + узкая сводка + явные scope-escapes/uncertainty. Не тело.
-Не проси обхода zone-guard. Не трогаешь `.git`/`.omp`/`.workflow`/чужие зоны. Коммит — не сам, а через rail CLI `node <clone>/core/src/rails/cli.ts commit` (оркестратор).
+Не проси обхода zone-guard. Не трогаешь `.git`/`.cursor`/`.workflow`/чужие зоны. Коммит — не сам, а через skill `aiwf-commit` (оркестратор).

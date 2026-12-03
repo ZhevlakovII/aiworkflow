@@ -85,7 +85,7 @@ content:
     zone-guard-dir: ".opencode"
     commit-rail-lead: " Коммит — не сам, а через рельс `gated_commit` (оркестратор)."
     commit-rail: " Коммит — через рельс `gated_commit`."
-    gate-linter-ref: "детерминированный gate-линтер внутри `design_worker`"
+    gate-linter-ref: "детерминированный gate-линтер (`gate_lint`)"
     critic-findings-format: ", по одному на строку в формате `[blocker|major|minor] <файл>: <проблема>`. Нет дефектов — строка `[none] clean`. Не лочишь, не правишь, не решаешь направление."
     project-conventions-file: "AGENTS.md/CLAUDE.md"
     description-suffix-executor: " Default execute agent when zone does not resolve a domain."

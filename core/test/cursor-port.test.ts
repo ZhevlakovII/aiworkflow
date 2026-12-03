@@ -241,7 +241,7 @@ test("ports/cursor/hooks.json: version 1 + five events + <clone> token", () => {
   }
 });
 
-test("aiwf-flow skill: orchestrator + zone profile, no product-global spine", () => {
+test("aiwf-flow skill: orchestrator + flow.yml profile only", () => {
   const skill = readFileSync(
     nodePath.join(REPO_ROOT, "ports", "cursor", "skills", "aiwf-flow", "SKILL.md"),
     "utf-8"
@@ -250,8 +250,12 @@ test("aiwf-flow skill: orchestrator + zone profile, no product-global spine", ()
   assert.match(skill, /\.workflow\/orchestrator\.yml/);
   assert.match(skill, /\.workflow\/flow\.yml/);
   assert.match(skill, /profiles\.<name>\.stages/);
-  assert.match(skill, /Do not invent.*classify/i);
-  assert.match(skill, /Catalog names.*classify\s*·\s*design\s*·\s*roadmap\s*·\s*execute/s);
+  assert.match(skill, /aiwf-design/);
+  assert.match(skill, /aiwf-roadmap/);
+  assert.match(skill, /aiwf-execute/);
+  assert.doesNotMatch(skill, /zone pack/i);
+  assert.doesNotMatch(skill, /--with-sdlc/);
+  assert.doesNotMatch(skill, /zones\/sdlc/);
   assert.doesNotMatch(
     skill,
     /classify\s*→\s*design\(spec\)\s*→\s*roadmap\s*→\s*execute/,

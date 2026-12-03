@@ -3,11 +3,11 @@ name: aiwf-design
 description: Design stage — judge begin→producer→gate-lint→optional critic→lock→rail commit
 ---
 
-Optional. Requires zone `sdlc` in `.workflow/orchestrator.yml` and `.workflow/flow.yml` (project install: `--with-sdlc`).
+Requires `.workflow/orchestrator.yml` and `.workflow/flow.yml`. If missing — **stop**.
 
-Do not write spec/ADR yourself. Orchestrate judge + subagents via `judge-cli`. Cursor has no in-session `design_session` tool.
+Do not write spec/ADR yourself. Orchestrate judge + subagents via `judge-cli`.
 
-**Zone + profile gate:**
+**Profile gate:**
 
 1. Read `.workflow/orchestrator.yml` and `.workflow/flow.yml`. Resolve profile: `task.profile` → repo `default` → else **stop**.
 2. If `design` is **not** in `profiles.<name>.stages` — **stop** (profile MISROUTE).

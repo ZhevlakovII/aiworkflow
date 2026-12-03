@@ -1,6 +1,6 @@
 # INSTALL — накат AI Workflow
 
-**Два слоя установки:** (1) **глобальный** (опционально) — flavor в shared/config dest; (2) **проектный** — `install <flavor> --target <repo> [--with-sdlc]` штампует harness в репо и, с `--with-sdlc`, сеет/трекает `.workflow/orchestrator.yml` + `.workflow/flow.yml` + zone pack `sdlc`. **Так в репо появляется SDLC-процесс** (профили в `flow.yml`), а не только глобальные тулы.
+**Два слоя установки:** (1) **глобальный** (опционально) — flavor в shared/config dest; (2) **проектный** — `install <flavor> --target <repo> [--with-sdlc]` штампует harness в `.<client>/` и с `--with-sdlc` сеет/трекает `.workflow/orchestrator.yml` + `.workflow/flow.yml`. **У consumer не появляется папка `zones/`** — SDLC-процесс уже в `.workflow` (профили в `flow.yml`) и дополняет глобальный harness. Pack `zones/sdlc/` живёт только в product-репо.
 
 Один installer, **два live flavor**: `opencode`, `cursor`. Выбор: `--flow` / `-Flow`. Первичный CLI: `node tools/aiwf.ts`.
 

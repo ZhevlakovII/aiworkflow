@@ -93,9 +93,9 @@ function formatCheck(evaled: StagedZoneEval): string {
 
 export default tool({
   description:
-    "In-session roadmap driver (between design lock and execute; generation spec-roadmap). " +
-    "Steps: begin | check | done. Calls judge + zoneCheck only — lead spawns fixed roadmapper. " +
-    "Never spawns models. After done → use gated_commit.",
+    "Roadmap stage driver (after design lock, before execute; generation spec-roadmap). " +
+    "Steps: begin | check | done. Runs judge + zoneCheck; orchestrator spawns roadmapper. " +
+    "Does not spawn models. After done → gated_commit.",
   args: {
     step: tool.schema.enum(STEPS).describe("begin | check | done"),
     task: tool.schema.string().describe("path to locked roadmap task-file"),

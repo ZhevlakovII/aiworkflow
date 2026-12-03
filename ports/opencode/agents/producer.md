@@ -37,7 +37,7 @@ tools:
 - Каждый SP несёт {statement, source-ref→task-file, rationale}. Только problem-space; solution-лексика (vendor/CLI/схема/паттерн) = дефект (level-boundary), кроме явных needs-human / open-fork заметок в spec (human forks без product ADR).
 - Spec **не** владеет phased TDD / per-phase acceptance / списком тестов.
 
-**ОБЯЗАТЕЛЬНО — машиночитаемые блоки (их парсит детерминированный gate-линтер внутри `design_worker`).** В дополнение к прозе, для КАЖДОГО SP эмить fenced-блок:
+**ОБЯЗАТЕЛЬНО — машиночитаемые блоки (их парсит детерминированный gate-линтер (`gate_lint`)).** В дополнение к прозе, для КАЖДОГО SP эмить fenced-блок:
 ```spec
 id: SP-<kebab>
 source: <точный путь task-file>#L<start>-L<end>    # реальные строки, содержащие утверждение; линтер резолвит и проверяет непустоту

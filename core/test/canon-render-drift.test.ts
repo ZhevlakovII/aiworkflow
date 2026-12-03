@@ -18,8 +18,8 @@ const REPO_ROOT = nodePath.join(import.meta.dirname, "..", "..");
 const CANON_ROOT = nodePath.join(REPO_ROOT, "canon");
 const ADAPTERS_ROOT = nodePath.join(REPO_ROOT, "tools", "adapters");
 
-/** Clients used by phase-1 render smoke (historical trio). */
-const CLIENTS = ["omp", "claude", "opencode"] as const;
+/** Live clients for render smoke (2026-12-02: omp/claude/dsh retired). */
+const CLIENTS = ["opencode", "cursor"] as const;
 
 /** Live port SRC trees (2026-12-02: omp/dsh/claude retired stubs). */
 const PORT_CLIENTS: readonly { port: string; renderDir: string }[] = [
@@ -88,12 +88,13 @@ test("canon-render-drift: render(canon) emits live five + scaffolder legacy (bas
     `domain roles must not render from collapsed canon: ${unexpectedDomain.join(", ")}`,
   );
 
-  const execRendered = nodePath.join(tmp, "." + "omp", "agents", "executor.md");
-  if (existsSync(execRendered)) {
-    const prose = readFileSync(execRendered, "utf-8");
-    assert.match(prose, /правила проекта/i);
-    assert.match(prose, /важнее общих идиом/i);
-  }
+  const execRendered = nodePath.join(tmp, ".cursor", "agents", "executor.md");
+  assert.ok(existsSync(execRendered), "cursor executor must render");
+  const prose = readFileSync(execRendered, "utf-8");
+  assert.match(prose, /правила проекта/i);
+  assert.match(prose, /важнее общих идиом/i);
+  assert.doesNotMatch(prose, /port AGENTS/);
+  assert.doesNotMatch(prose, /\.omp\//);
 });
 
 test("canon-render-drift: committed ports/*/agents match render base six; zero domain md (phase-2)", (t) => {
