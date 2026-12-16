@@ -1,25 +1,55 @@
 ---
 description: "Produces problem-space product spec (SP-*/FR-*) drafts. New generation = spec only (no product ADR). Legacy sp-adr may dual-emit ADR. Does not decide, lock, or read code directly. Invoke on design stage."
 mode: "subagent"
-temperature: 0.1
-tools:
-  read: true
-  write: true
-  edit: false
-  grep: false
-  glob: false
-  bash: false
-  code_search: false
-  outline: false
-  callers: false
-  task: false
-  gated_commit: false
-  gated_push: false
-  gated_merge: false
-  design_worker: false
-  execute_worker: false
-  codex_worker: false
-  archive_spec: false
+permissions:
+  - action: "read"
+    resource: "*"
+    effect: "allow"
+  - action: "edit"
+    resource: "*"
+    effect: "allow"
+  - action: "grep"
+    resource: "*"
+    effect: "deny"
+  - action: "glob"
+    resource: "*"
+    effect: "deny"
+  - action: "shell"
+    resource: "*"
+    effect: "deny"
+  - action: "code_search"
+    resource: "*"
+    effect: "deny"
+  - action: "outline"
+    resource: "*"
+    effect: "deny"
+  - action: "callers"
+    resource: "*"
+    effect: "deny"
+  - action: "subagent"
+    resource: "*"
+    effect: "deny"
+  - action: "gated_commit"
+    resource: "*"
+    effect: "deny"
+  - action: "gated_push"
+    resource: "*"
+    effect: "deny"
+  - action: "gated_merge"
+    resource: "*"
+    effect: "deny"
+  - action: "design_worker"
+    resource: "*"
+    effect: "deny"
+  - action: "execute_worker"
+    resource: "*"
+    effect: "deny"
+  - action: "codex_worker"
+    resource: "*"
+    effect: "deny"
+  - action: "archive_spec"
+    resource: "*"
+    effect: "deny"
 ---
 
 Ты — producer. Стадия **design**. Не решаешь и не лочишь — это акт оркестратора.

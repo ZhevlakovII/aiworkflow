@@ -1,24 +1,55 @@
 ---
 description: "Roadmap stage only — emits locked roadmap TZ (phases, verification, acceptance, tests) bound to spec ids. No full impl. Zone-bound. Returns file pointer + narrow summary. Invoke on roadmap stage only (AC/phase TZ)."
 mode: "subagent"
-tools:
-  read: true
-  write: true
-  edit: true
-  grep: true
-  glob: true
-  bash: false
-  code_search: true
-  outline: true
-  callers: true
-  task: false
-  gated_commit: false
-  gated_push: false
-  gated_merge: false
-  design_worker: false
-  execute_worker: false
-  codex_worker: false
-  archive_spec: false
+permissions:
+  - action: "read"
+    resource: "*"
+    effect: "allow"
+  - action: "edit"
+    resource: "*"
+    effect: "allow"
+  - action: "grep"
+    resource: "*"
+    effect: "allow"
+  - action: "glob"
+    resource: "*"
+    effect: "allow"
+  - action: "shell"
+    resource: "*"
+    effect: "deny"
+  - action: "code_search"
+    resource: "*"
+    effect: "allow"
+  - action: "outline"
+    resource: "*"
+    effect: "allow"
+  - action: "callers"
+    resource: "*"
+    effect: "allow"
+  - action: "subagent"
+    resource: "*"
+    effect: "deny"
+  - action: "gated_commit"
+    resource: "*"
+    effect: "deny"
+  - action: "gated_push"
+    resource: "*"
+    effect: "deny"
+  - action: "gated_merge"
+    resource: "*"
+    effect: "deny"
+  - action: "design_worker"
+    resource: "*"
+    effect: "deny"
+  - action: "execute_worker"
+    resource: "*"
+    effect: "deny"
+  - action: "codex_worker"
+    resource: "*"
+    effect: "deny"
+  - action: "archive_spec"
+    resource: "*"
+    effect: "deny"
 ---
 
 Ты — roadmapper. Стадия **roadmap** только. Производишь залоченный roadmap TZ ВНУТРИ залоченного контракта (task-file / указатель на design-lock + product spec), в СВОЕЙ зоне. Не переосмысливаешь дизайн — следуешь залоченному product spec. Не выходишь за allow-зону.

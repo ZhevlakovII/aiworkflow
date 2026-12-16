@@ -240,6 +240,54 @@ test("renderRoleText: declared-and-present optional field is emitted; declared-b
   assert.equal("read-summarize" in fmAbsent, false, `expected omission, got ${JSON.stringify(fmAbsent)}`);
 });
 
+test("formatPermissions / renderRoleText: OpenCode V2 permissions (bash→shell, write/edit→edit, singular permission append)", () => {
+  assert.deepEqual(engine.formatPermissions(["read", "bash", "write"], ["read", "edit", "shell", "grep"]), [
+    { action: "read", resource: "*", effect: "allow" },
+    { action: "edit", resource: "*", effect: "allow" },
+    { action: "shell", resource: "*", effect: "allow" },
+    { action: "grep", resource: "*", effect: "deny" },
+  ]);
+
+  const fmSpec = {
+    fields: ["description", "mode", "permissions"],
+    tools_format: "permissions",
+    tools_universe: ["read", "edit", "shell", "subagent"],
+    tool_map: { write: "edit", edit: "edit", bash: null, task: "subagent" },
+    tool_overrides: { explorer: { add: ["shell"] } },
+    literals: { mode: "subagent" },
+  };
+  const explorer: Resource = {
+    resourceClass: "roles",
+    resourceId: "explorer",
+    kind: "role",
+    data: {
+      description: "d",
+      tools: ["read", "grep"],
+      permission: { edit: "deny" },
+      temperature: 0.1,
+      body: "body",
+    },
+    source: "explorer.md",
+  };
+  const text = engine.renderRoleText(explorer, fmSpec);
+  const m = engine.FM_RE.exec(text);
+  assert.ok(m);
+  const fm = yaml.parse(m![1]) as any;
+  assert.equal(fm.mode, "subagent");
+  assert.equal("tools" in fm, false);
+  assert.equal("permission" in fm, false);
+  assert.equal("temperature" in fm, false);
+  assert.ok(Array.isArray(fm.permissions));
+  assert.deepEqual(
+    fm.permissions.find((r: any) => r.action === "shell"),
+    { action: "shell", resource: "*", effect: "allow" },
+  );
+  assert.deepEqual(
+    fm.permissions.filter((r: any) => r.action === "edit").map((r: any) => r.effect),
+    ["deny", "deny"],
+  );
+});
+
 // ---------------------------------------------------------------------------
 // adapter.ts — direct D3/D4 sanity (used indirectly above, tested directly too)
 // ---------------------------------------------------------------------------

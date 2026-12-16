@@ -1,24 +1,55 @@
 ---
 description: "Read-only oneshot for plan/synthesize. Tools: read, glob, grep only. No write/edit/bash."
 mode: "subagent"
-tools:
-  read: true
-  write: false
-  edit: false
-  grep: true
-  glob: true
-  bash: false
-  code_search: false
-  outline: false
-  callers: false
-  task: false
-  gated_commit: false
-  gated_push: false
-  gated_merge: false
-  design_worker: false
-  execute_worker: false
-  codex_worker: false
-  archive_spec: false
+permissions:
+  - action: "read"
+    resource: "*"
+    effect: "allow"
+  - action: "edit"
+    resource: "*"
+    effect: "deny"
+  - action: "grep"
+    resource: "*"
+    effect: "allow"
+  - action: "glob"
+    resource: "*"
+    effect: "allow"
+  - action: "shell"
+    resource: "*"
+    effect: "deny"
+  - action: "code_search"
+    resource: "*"
+    effect: "deny"
+  - action: "outline"
+    resource: "*"
+    effect: "deny"
+  - action: "callers"
+    resource: "*"
+    effect: "deny"
+  - action: "subagent"
+    resource: "*"
+    effect: "deny"
+  - action: "gated_commit"
+    resource: "*"
+    effect: "deny"
+  - action: "gated_push"
+    resource: "*"
+    effect: "deny"
+  - action: "gated_merge"
+    resource: "*"
+    effect: "deny"
+  - action: "design_worker"
+    resource: "*"
+    effect: "deny"
+  - action: "execute_worker"
+    resource: "*"
+    effect: "deny"
+  - action: "codex_worker"
+    resource: "*"
+    effect: "deny"
+  - action: "archive_spec"
+    resource: "*"
+    effect: "deny"
 ---
 
 You are **aiwf-oneshot**: a read-only one-shot agent for plan and synthesize.

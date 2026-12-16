@@ -6,7 +6,7 @@ Live flavors: `opencode`, `cursor` (`--flow all` = оба). Retired: `omp` | `ds
 
 ## End-user: bootstrap (единственный публичный путь)
 
-Скачивает release zip, кладёт CLI в stable home, ставит shim `aiwf`. **Не** запускай относительный `node tools/aiwf.ts` из `$HOME` — файла там нет.
+Скачивает **native `aiwf` binary** + install zip payload, кладёт CLI в stable home, ставит PATH shim на **бинарник** (не `node tools/aiwf.ts`). **Не** запускай относительный `node tools/aiwf.ts` из `$HOME` для публичного пути.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ZhevlakovII/aiworkflow/main/bootstrap.sh | bash
@@ -15,6 +15,7 @@ curl -fsSL https://raw.githubusercontent.com/ZhevlakovII/aiworkflow/main/bootstr
 
 ```powershell
 $b = irm https://raw.githubusercontent.com/ZhevlakovII/aiworkflow/main/bootstrap.ps1
+$b = $b.TrimStart([char]0xFEFF)
 & ([scriptblock]::Create($b)) -Yes
 & ([scriptblock]::Create($b)) -Flow all -Mode yolo
 ```
@@ -25,7 +26,8 @@ $b = irm https://raw.githubusercontent.com/ZhevlakovII/aiworkflow/main/bootstrap
 |--|--|
 | Stable home (mac/linux) | `~/.local/share/aiwf` (или `$AIWF_HOME` / `$XDG_DATA_HOME/aiwf`) |
 | Stable home (Windows) | `%LOCALAPPDATA%\aiwf` |
-| Shim | `~/.local/bin/aiwf` / `%USERPROFILE%\.local\bin\aiwf.cmd` |
+| Shim | `~/.local/bin/aiwf` → `~/.local/share/aiwf/bin/aiwf` (native) |
+| Shim (Windows) | `%USERPROFILE%\.local\bin\aiwf.cmd` → `%LOCALAPPDATA%\aiwf\bin\aiwf.exe` |
 
 Добавь `~/.local/bin` (или `%USERPROFILE%\.local\bin`) в `PATH`, затем:
 
@@ -38,15 +40,17 @@ aiwf uninstall opencode
 aiwf head ensure
 ```
 
-Эквивалент без shim: `node ~/.local/share/aiwf/tools/aiwf.ts …` (Windows: `%LOCALAPPDATA%\aiwf\tools\aiwf.ts`).
+**Node** по-прежнему hard-required на setup (render/vendor/head); это не Node-free продукт.
 
 Обновление = снова bootstrap (перезапишет stable home + shim).
+
+Maintainer checkout: `cargo run -p aiwf -- setup` или `node tools/aiwf.ts setup`.
 
 ## Modes
 
 `full` | `key` | `soft` | `yolo` (`-y` / `--yes` → yolo). TTY без `--mode` → `full`. Non-TTY → `yolo`.
 
-Soft-skip: нет OpenCode (PATH / `~/.opencode/bin` / `OpenCode.app`) → skip с warn. **Cursor** при выборе всегда ставится (stamp `~/.cursor`; CLI/app optional; macOS: `Cursor.app`). Abort только если ставить нечего (например `--flow opencode` без app/CLI).
+Soft-skip (present-only): нет harness CLI/app → skip с warn для **обоих** `opencode` и `cursor`. Abort, если после фильтра не осталось installable (ни один harness не обнаружен при выбранном flow).
 
 ## Prerequisites
 

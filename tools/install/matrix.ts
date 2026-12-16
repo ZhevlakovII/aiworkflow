@@ -1,6 +1,4 @@
-// matrix — live flavor flow expansion + soft-skip/abort policy.
-// Contract: AD-flavor-registry + AD-soft-skip-abort-policy (relaxed 2026-12-03:
-// default `all` must not abort when only cursor remains / cursor stamps without CLI).
+// matrix — live flavor flow expansion + present-only soft-skip/abort policy.
 
 import type { FlavorId } from "./registry.ts";
 
@@ -45,10 +43,8 @@ export type SoftSkipResult = {
 };
 
 /**
- * Soft-skip flavors whose harness CLI is absent.
- * Cursor is always installable when selected (stamps ~/.cursor; CLI/app optional).
- * Abort only when nothing remains installable (e.g. flow=opencode and CLI absent).
- * Default `all` with only cursor → install cursor, skip opencode, no abort.
+ * Present-only soft-skip: installable = selected ∩ present harnesses.
+ * Neither cursor nor opencode is stamped when absent.
  */
 export function softSkip(
   selected: readonly FlavorId[],
@@ -58,7 +54,7 @@ export function softSkip(
   const installable: FlavorId[] = [];
   const skipped: FlavorId[] = [];
   for (const id of selected) {
-    if (id === "cursor" || have.has(id)) installable.push(id);
+    if (have.has(id)) installable.push(id);
     else skipped.push(id);
   }
   const abort = selected.length > 0 && installable.length === 0;
@@ -67,7 +63,7 @@ export function softSkip(
     skipped,
     abort,
     reason: abort
-      ? "no installable harness after soft-skip (need a present CLI, or include cursor)"
+      ? "no installable harness after soft-skip (install opencode/cursor or pass a present --flow)"
       : undefined,
   };
 }

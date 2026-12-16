@@ -1,4 +1,8 @@
-# Status (2026-11)
+# Status (2026-12)
+
+**PS irm+scriptblock bootstrap (2026-12-16):** `bootstrap.ps1` is UTF-8 without BOM; documented one-liners strip U+FEFF before `Create`; scriptblock `-Help`/`-WhatIf` leave the caller session alive. This task did not publish or install into a consumer repo.
+
+**Rust installer everywhere (2026-12-03):** public PATH = native `aiwf` binary; thin bootstrap; present-only soft-skip; Node hard-required for render/vendor/head. Crate: `crates/aiwf`.
 
 **Project zones + configurable orchestrator** (OpenCode-first, P1–P5): **landed 2026-11-28**. **Cursor skills parity landed 2026-12-02** (thin lead rule, zone+profile skills, `--with-sdlc`). **Context cleanup 2026-12-02:** live installer = `opencode` + `cursor` only; `ports/omp|dsh|claude` emptied (RETIRED stubs); shared head → `tools/head/`.
 
@@ -29,6 +33,7 @@
 | Cursor flow parity (2026-12-02) | Thin lead protocol; skills zone+profile gated (no global spine); install replaces `rules/aiwf-lead.mdc`; project `--with-sdlc` seeds `orchestrator.yml`/`flow.yml`; ledger `cursor-flow-parity-2026-12-02`. Live reinstall is orchestrator follow-up |
 | OpenCode project dogfood + docs cutover (2026-12-02) | Project install `--target . --with-sdlc` in product repo; docs model → project-local flow; track `orchestrator.yml`/`flow.yml`; publish WL + `zones/`; **full publish deferred** until policy gate green / explicit operator run (`core/test/cursor-port.test.ts`; Cursor SRC landed `2b244df`); ledger `docs-opencode-dogfood-2026-12-02` |
 | OMP queue_batch retire (2026-12-02) | Removed `tools/queue_batch*`; `queue-rpc-cli` fail-closed; adapters `omp`/`dsh`/`claude` RETIRED stubs; zero `.omp/` imports under `tools/`; ledger `retire-omp-queue-2026-12-02` |
+| OpenCode V2 permissions (2026-12-03) | Generated `opencode.json` + agents: native V2 `permissions` (no deprecated `tools`/`permission`/`bash`); merge drops stale shell; adapter+render; ledger `opencode-v2-config-2026-12-03` |
 
 Pointers: `.workflow/ledger/b-track-status-2026-10-30.md`, `layout-agents-cleanup-2026-11-02.md`, `core-ports-finish-2026-11-06.md`, `wave-c-bootstrap-docs-2026-11-11.md`.
 

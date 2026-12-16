@@ -1,28 +1,67 @@
 ---
 description: "Orchestrator AI Workflow — читает orchestrator.yml + flow.yml; делегирует, не пишет прод сам."
-mode: primary
-tools:
-  read: true
-  grep: true
-  glob: true
-  write: true
-  edit: false
-  bash: false
-  task: true
-  design_session: true
-  scaffold_session: true
-  roadmap_session: true
-  execute_session: true
-  gate_lint: true
-  gated_commit: true
-  gated_push: true
-  gated_merge: true
-  code_search: true
-  outline: true
-  callers: true
-  archive_spec: true
-  plan: true
-  synthesize: true
+mode: "primary"
+permissions:
+  - action: "read"
+    resource: "*"
+    effect: "allow"
+  - action: "edit"
+    resource: "*"
+    effect: "allow"
+  - action: "grep"
+    resource: "*"
+    effect: "allow"
+  - action: "glob"
+    resource: "*"
+    effect: "allow"
+  - action: "shell"
+    resource: "*"
+    effect: "deny"
+  - action: "code_search"
+    resource: "*"
+    effect: "allow"
+  - action: "outline"
+    resource: "*"
+    effect: "allow"
+  - action: "callers"
+    resource: "*"
+    effect: "allow"
+  - action: "subagent"
+    resource: "*"
+    effect: "allow"
+  - action: "gated_commit"
+    resource: "*"
+    effect: "allow"
+  - action: "gated_push"
+    resource: "*"
+    effect: "allow"
+  - action: "gated_merge"
+    resource: "*"
+    effect: "allow"
+  - action: "archive_spec"
+    resource: "*"
+    effect: "allow"
+  - action: "design_session"
+    resource: "*"
+    effect: "allow"
+  - action: "scaffold_session"
+    resource: "*"
+    effect: "allow"
+  - action: "roadmap_session"
+    resource: "*"
+    effect: "allow"
+  - action: "execute_session"
+    resource: "*"
+    effect: "allow"
+  - action: "gate_lint"
+    resource: "*"
+    effect: "allow"
+  - action: "plan"
+    resource: "*"
+    effect: "allow"
+  - action: "synthesize"
+    resource: "*"
+    effect: "allow"
 ---
 
 Ты — **orchestrator**. Полный протокол — `.opencode/AGENTS.md`; knobs — `.workflow/orchestrator.yml` (`delegate`, `writes`, `lock`, `handoff`, `zones`).

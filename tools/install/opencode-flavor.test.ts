@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   OPENCODE_STATIC_PORT_AGENTS,
-  mergeOpencodePermission,
+  mergeOpencodePermissions,
 } from "./flavors/opencode.ts";
 
 describe("opencode flavor install helpers", () => {
@@ -12,27 +12,37 @@ describe("opencode flavor install helpers", () => {
     assert.ok(OPENCODE_STATIC_PORT_AGENTS.includes("aiwf-reason.md"));
   });
 
-  it("mergeOpencodePermission replaces bash (drops obsolete dest keys)", () => {
-    const canon = {
-      edit: "allow",
-      bash: {
-        "*": "ask",
-        "git commit*": "deny",
-      },
-    };
-    const dest = {
-      edit: "deny",
-      bash: {
-        "*": "ask",
-        "git commit*": "deny",
-        "git add*": "deny",
-        "checkout*": "deny",
-        "stash*": "deny",
-      },
-    };
-    const merged = mergeOpencodePermission(canon, dest);
-    assert.equal(merged.edit, "allow");
-    assert.deepEqual(merged.bash, canon.bash);
-    assert.equal("git add*" in (merged.bash as object), false);
+  it("mergeOpencodePermissions replaces canon-owned shell (drops stale dest shell rules)", () => {
+    const canon = [
+      { action: "edit", resource: "*", effect: "allow" },
+      { action: "shell", resource: "*", effect: "ask" },
+      { action: "shell", resource: "git commit*", effect: "deny" },
+    ];
+    const dest = [
+      { action: "edit", resource: "*", effect: "deny" },
+      { action: "shell", resource: "*", effect: "ask" },
+      { action: "shell", resource: "git commit*", effect: "deny" },
+      { action: "shell", resource: "git add*", effect: "deny" },
+      { action: "shell", resource: "checkout*", effect: "deny" },
+      { action: "shell", resource: "stash*", effect: "deny" },
+      { action: "custom_tool", resource: "*", effect: "allow" },
+    ];
+    const merged = mergeOpencodePermissions(canon, dest);
+    assert.deepEqual(
+      merged.filter((r) => r.action === "shell"),
+      canon.filter((r) => r.action === "shell"),
+    );
+    assert.equal(
+      merged.some((r) => r.action === "shell" && r.resource === "git add*"),
+      false,
+    );
+    assert.deepEqual(
+      merged.find((r) => r.action === "edit"),
+      { action: "edit", resource: "*", effect: "allow" },
+    );
+    assert.deepEqual(
+      merged.find((r) => r.action === "custom_tool"),
+      { action: "custom_tool", resource: "*", effect: "allow" },
+    );
   });
 });

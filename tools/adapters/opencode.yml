@@ -18,20 +18,15 @@
 #
 # Port-static oneshot agents (not from canon render): ports/opencode/agents/aiwf-oneshot.md
 # and aiwf-reason.md — install must overlay these into dest agents/ (AD-opencode-native-oneshot).
-# OpenCode-специфика: НЕТ `model` в role-frontmatter (routing per-role живёт
-# вне agent-файла) -> `model` НЕ в `fields`. `tools` — полная явная bool-map
-# (`tools_format: bool_map` + `tools_universe`): КАЖДЫЙ ключ из universe
-# явно true/false (containment по умолчанию: `bash` дропается tool_map'ом
-# для всех ролей, кроме explorer — там его возвращает `tool_overrides.add`,
-# т.к. explorer не имеет Bash в канон-списке, но получает его нативно на
-# OpenCode; executor/scaffolder канон-Bash несут, но OpenCode их
-# контейнит без Bash — рендер намеренно "теряет" write:true у critic и
-# добавляет explicit-false остальным ролям относительно рук-правленых файлов
-# ДО этой задачи — это FIX капабилити-утечки, не регрессия, см. отчёт задачи).
-# `mode: subagent` и `temperature`/`permission` — роль-специфичные поля из
-# самого канона (`temperature: 0.1` у critic/producer, `permission: {edit:
-# deny}` у explorer) — просто включены в `fields`, а не в literals (в отличие
-# от `mode`, общего для всех ролей).
+# OpenCode V2: НЕТ `model` в role-frontmatter (routing per-role живёт
+# вне agent-файла) -> `model` НЕ в `fields`. `permissions` — ordered
+# `{action,resource,effect}` array (`tools_format: permissions` +
+# `tools_universe`): КАЖДЫЙ action из universe явно allow/deny (containment;
+# `bash` дропается tool_map'ом для всех ролей, кроме explorer — там его
+# возвращает `tool_overrides.add` как `shell`). write/edit collapse to V2
+# action `edit`; task→subagent. Singular canon `permission:` folds into the
+# same array (append). `temperature` not emitted (V2 ignores / warns).
+# `mode: subagent` — literal for all roles.
 client: opencode
 dir: ".opencode"
 capabilities:
@@ -39,21 +34,20 @@ capabilities:
 content:
   frontmatter:
     roles:
-      fields: [description, mode, temperature, tools, permission]
-      tools_format: bool_map
+      fields: [description, mode, permissions]
+      tools_format: permissions
       literals:
         mode: subagent
       tools_universe:
         - read
-        - write
         - edit
         - grep
         - glob
-        - bash
+        - shell
         - code_search
         - outline
         - callers
-        - task
+        - subagent
         - gated_commit
         - gated_push
         - gated_merge
@@ -63,7 +57,7 @@ content:
         - archive_spec
       tool_map:
         read: "read"
-        write: "write"
+        write: "edit"
         edit: "edit"
         grep: "grep"
         glob: "glob"
@@ -73,9 +67,10 @@ content:
         code_search: "code_search"
         outline: "outline"
         callers: "callers"
+        task: "subagent"
       tool_overrides:
         explorer:
-          add: ["bash"]
+          add: ["shell"]
   layout:
     roles: "agents/{id}.md"
   # `inserts` is at `content.*` level (sibling of `frontmatter`/`layout`, NOT

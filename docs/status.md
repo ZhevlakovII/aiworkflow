@@ -1,4 +1,8 @@
-# Статус (2026-11)
+# Статус (2026-12)
+
+**PS irm+scriptblock bootstrap (2026-12-16):** `bootstrap.ps1` UTF-8 без BOM; документированные one-liner снимают U+FEFF перед `Create`; scriptblock `-Help`/`-WhatIf` не закрывают сессию. Publish и consumer install в этой задаче не делались.
+
+**Rust installer everywhere (2026-12-03):** публичный PATH = native `aiwf` binary; thin bootstrap; present-only soft-skip (opencode+cursor); Node hard-required для render/vendor/head. Crate: `crates/aiwf`.
 
 **Project zones + configurable orchestrator** (OpenCode-first, P1–P5): **landed 2026-11-28** — global orchestrator shell, zone pack `sdlc`, thin `ports/opencode/AGENTS.md`, docs refresh. **Cursor skills parity landed 2026-12-02** (thin lead rule, zone+profile skills, `--with-sdlc`). **Context cleanup 2026-12-02:** live installer = `opencode` + `cursor` only; `ports/omp|dsh|claude` emptied (RETIRED stubs); shared head → `tools/head/`.
 
@@ -37,6 +41,7 @@
 | Cursor flow parity (2026-12-02) | Thin lead protocol; skills zone+profile (нет глобального spine); install **заменяет** `rules/aiwf-lead.mdc`; project `--with-sdlc` сеет `orchestrator.yml`/`flow.yml`; ledger `cursor-flow-parity-2026-12-02`. Live reinstall — оркестратор после патча |
 | OpenCode project dogfood + docs cutover (2026-12-02) | Project install `--target . --with-sdlc` в product repo; docs/AGENTS/README/INSTALL → project-local flow model; git track `orchestrator.yml`/`flow.yml`; publish WL + `zones/`; **полный publish отложен** до green-light policy gate (`core/test/cursor-port.test.ts`) / явного operator run (Cursor SRC landed `2b244df`); ledger `docs-opencode-dogfood-2026-12-02` |
 | OMP queue_batch retire (2026-12-02) | Удалены `tools/queue_batch*`; `queue-rpc-cli` fail-closed; адаптеры `omp`/`dsh`/`claude` — RETIRED stubs; без `.omp/` импортов в `tools/`; ledger `retire-omp-queue-2026-12-02` |
+| OpenCode V2 permissions (2026-12-03) | Сгенерированный `opencode.json` + agents: native V2 `permissions` (нет deprecated `tools`/`permission`/`bash`); merge drop stale shell; adapter+render; ledger `opencode-v2-config-2026-12-03` |
 
 Указатели: `.workflow/ledger/b-track-status-2026-10-30.md`, `layout-agents-cleanup-2026-11-02.md`, `core-ports-finish-2026-11-06.md`, `flow-rollout-composer-2026-11-10.md`, `cursor-omp-model-align-2026-11-10.md`, `plan-strong-model-modelroles-2026-11-10.md`, `wave-b-installers-vendor-2026-11-11.md`, `wave-c-bootstrap-docs-2026-11-11.md`.
 

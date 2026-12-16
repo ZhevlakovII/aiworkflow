@@ -224,11 +224,71 @@ export function dumpConfigYaml(data: Record<string, any>): string {
 // Role frontmatter rendering (content.frontmatter.roles per adapter)
 // ---------------------------------------------------------------------------
 
+/** V1→V2 OpenCode permission action aliases (migrate-v1 / permissions docs). */
+export const OPENCODE_V2_ACTION_ALIASES: Record<string, string> = {
+  bash: "shell",
+  task: "subagent",
+  write: "edit",
+  patch: "edit",
+};
+
+export type PermissionRule = { action: string; resource: string; effect: string };
+
+/** Map a tool / V1 action id to the OpenCode V2 permission action. */
+export function mapOpencodeV2Action(name: string): string {
+  return OPENCODE_V2_ACTION_ALIASES[name] ?? name;
+}
+
+/**
+ * OpenCode V2 `permissions` array from granted tool ids + optional universe.
+ * `universe` (when set): EVERY action is emitted allow/deny (containment
+ * equivalent of historical `tools_format: bool_map`). write/edit/patch
+ * collapse to `edit` (any grant → allow). bash→shell, task→subagent.
+ */
+export function formatPermissions(tools: unknown, universe?: string[]): PermissionRule[] {
+  const arr = Array.isArray(tools) ? tools.map((t) => String(t)) : [];
+  const granted = new Set(arr.map(mapOpencodeV2Action));
+  const rawUniv = universe && universe.length > 0 ? universe : arr;
+  const ordered: string[] = [];
+  const seen = new Set<string>();
+  for (const t of rawUniv) {
+    const a = mapOpencodeV2Action(String(t));
+    if (seen.has(a)) continue;
+    seen.add(a);
+    ordered.push(a);
+  }
+  return ordered.map((action) => ({
+    action,
+    resource: "*",
+    effect: granted.has(action) ? "allow" : "deny",
+  }));
+}
+
+/** Append singular V1 `permission: { edit: deny, … }` entries onto a V2 list. */
+export function appendSingularPermission(
+  rules: PermissionRule[],
+  permission: unknown,
+): PermissionRule[] {
+  if (!permission || typeof permission !== "object" || Array.isArray(permission)) return rules;
+  const out = [...rules];
+  for (const [rawAction, effect] of Object.entries(permission as Record<string, unknown>)) {
+    if (effect === undefined || effect === null) continue;
+    out.push({
+      action: mapOpencodeV2Action(rawAction),
+      resource: "*",
+      effect: String(effect),
+    });
+  }
+  return out;
+}
+
 /** `universe` (T-canon-single-source, opencode bool_map): when set and
  * `fmt === "bool_map"`, EVERY key in `universe` is emitted (true if present
  * in `tools`, false otherwise) — reproduces OpenCode's explicit per-tool
- * denial map (`gated_commit: false`, ...), not just the granted subset. */
+ * denial map (`gated_commit: false`, ...), not just the granted subset.
+ * `fmt === "permissions"` → V2 ordered `{action,resource,effect}` rules. */
 export function formatTools(tools: unknown, fmt: string, universe?: string[]): unknown {
+  if (fmt === "permissions") return formatPermissions(tools, universe);
   const arr = Array.isArray(tools) ? tools.map((t) => String(t)) : [];
   if (fmt === "bool_map" && universe && universe.length > 0) {
     const set = new Set(arr);
@@ -294,7 +354,8 @@ export interface FrontmatterSpec {
   tool_map?: Record<string, string | null>;
   /** Per-role (resourceId), port-name-space tool add/remove exceptions. */
   tool_overrides?: Record<string, { add?: string[]; remove?: string[] }>;
-  /** Full ordered client-native tool-key universe for `tools_format: bool_map` — see `formatTools`. */
+  /** Full ordered client-native tool-key universe for `tools_format: bool_map` /
+   * `permissions` — see `formatTools` / `formatPermissions`. */
   tools_universe?: string[];
   /** `model` field alias resolution (canon `@alias` -> client-concrete model name). Unmapped values pass through. */
   model_map?: Record<string, string>;
@@ -344,12 +405,23 @@ export function renderRoleText(resource: Resource, fmSpec: FrontmatterSpec, inse
 
   const fm: Record<string, unknown> = {};
   for (const f of fields) {
-    if (f === "tools") {
+    if (f === "tools" || f === "permissions") {
       const rawTools = Array.isArray(data.tools) ? data.tools.map((t: unknown) => String(t)) : [];
       if (rawTools.length > 0) {
         const mapped = resolveToolNames(rawTools, resource.resourceId, fmSpec);
-        fm[f] = formatTools(mapped, toolsFormat, fmSpec.tools_universe);
+        if (toolsFormat === "permissions" || f === "permissions") {
+          // OpenCode V2: emit `permissions` from canon tools (+ optional singular permission).
+          let rules = formatPermissions(mapped, fmSpec.tools_universe);
+          rules = appendSingularPermission(rules, data.permission);
+          fm.permissions = rules;
+        } else {
+          fm[f] = formatTools(mapped, toolsFormat, fmSpec.tools_universe);
+        }
       }
+    } else if (f === "permission" || f === "temperature") {
+      // OpenCode V2: drop deprecated agent temperature / singular permission
+      // (permission rules are folded into `permissions` above when that field is declared).
+      continue;
     } else if (f in data) {
       let v = data[f];
       if (f === "model" && typeof v === "string" && fmSpec.model_map && v in fmSpec.model_map) {

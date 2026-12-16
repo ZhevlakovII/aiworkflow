@@ -71,7 +71,7 @@ Raw `git commit|push|merge|reset|clean` denied by hook (narrow GIT_MUT). Use rai
 | dsh | `ports/dsh/` | (stub) | **retired** 2026-12-02 |
 | claude | `ports/claude/` | (stub) | **retired** 2026-12-02 |
 
-**Installer CLI:** end-user primary = `aiwf` after bootstrap (`setup` | `install` | `uninstall` | `head`); checkout = `node tools/aiwf.ts`. Modes `full|key|soft|yolo`; soft never overwrites existing shared head; uninstall never touches `~/.config/aiwf`. Live: `opencode` | `cursor` | `all`. Rejected: `omp` | `dsh` | `claude` | `codex` | `both`.
+**Installer CLI:** end-user primary = native `aiwf` binary (PATH shim after bootstrap: `setup` | `install` | `uninstall` | `head`); maintainer checkout = `cargo run -p aiwf` or `node tools/aiwf.ts`. Node stays hard-required for render/vendor/head subprocesses. Modes `full|key|soft|yolo`; soft never overwrites existing shared head; uninstall never touches `~/.config/aiwf`. Live: `opencode` | `cursor` | `all`. Rejected: `omp` | `dsh` | `claude` | `codex` | `both`.
 
 **DSH P1 (2026-11-09):** `gated_merge`, `code_search`/`outline`/`callers` (ast-index), `hooks/dsh-telemetry.ts`, `delegation.yml` seed, setup `--flow all` includes dsh.
 
@@ -96,6 +96,8 @@ Theme stays in flavor OMP config. Product-block never copied into head.
 - Project `.omp/models.yml` and `.dsh-aiwf/models.yml` beat shared list.
 
 ### Bootstrap (not clone-root)
+
+- **PS 5.1 irm+scriptblock (2026-12-16):** public `irm` keeps a UTF-8 BOM as U+FEFF; the documented path strips it (`TrimStart([char]0xFEFF)`) before `[scriptblock]::Create`. Scriptblock completion uses `return` + `$global:LASTEXITCODE` (caller session stays alive); `-File` still process-exits.
 
 bootstrap downloads `aiworkflow-install.zip` + neighbor sha256, verifies, extracts to a **temp** cache,
 syncs payload → stable home (`~/.local/share/aiwf` / `%LOCALAPPDATA%\aiwf` / `$AIWF_HOME`),

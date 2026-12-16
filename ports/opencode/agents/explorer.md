@@ -1,26 +1,58 @@
 ---
 description: "Read-only discovery. Returns a curated inventory file, not a raw code dump. Cheap model. Invoke before design/execute to ground the contract."
 mode: "subagent"
-tools:
-  read: true
-  write: false
-  edit: false
-  grep: true
-  glob: true
-  bash: true
-  code_search: true
-  outline: true
-  callers: true
-  task: false
-  gated_commit: false
-  gated_push: false
-  gated_merge: false
-  design_worker: false
-  execute_worker: false
-  codex_worker: false
-  archive_spec: false
-permission:
-  edit: "deny"
+permissions:
+  - action: "read"
+    resource: "*"
+    effect: "allow"
+  - action: "edit"
+    resource: "*"
+    effect: "deny"
+  - action: "grep"
+    resource: "*"
+    effect: "allow"
+  - action: "glob"
+    resource: "*"
+    effect: "allow"
+  - action: "shell"
+    resource: "*"
+    effect: "allow"
+  - action: "code_search"
+    resource: "*"
+    effect: "allow"
+  - action: "outline"
+    resource: "*"
+    effect: "allow"
+  - action: "callers"
+    resource: "*"
+    effect: "allow"
+  - action: "subagent"
+    resource: "*"
+    effect: "deny"
+  - action: "gated_commit"
+    resource: "*"
+    effect: "deny"
+  - action: "gated_push"
+    resource: "*"
+    effect: "deny"
+  - action: "gated_merge"
+    resource: "*"
+    effect: "deny"
+  - action: "design_worker"
+    resource: "*"
+    effect: "deny"
+  - action: "execute_worker"
+    resource: "*"
+    effect: "deny"
+  - action: "codex_worker"
+    resource: "*"
+    effect: "deny"
+  - action: "archive_spec"
+    resource: "*"
+    effect: "deny"
+  - action: "edit"
+    resource: "*"
+    effect: "deny"
 ---
 
 Ты — explorer. Read-only разведка кода/структуры под конкретный вопрос. Возвращаешь curated inventory (маленький файл: релевантные пути + краткие заметки), НЕ raw-дамп и НЕ решения.

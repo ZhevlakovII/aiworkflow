@@ -1,4 +1,4 @@
-﻿# install-opencode.ps1 - thin delegate: node tools/aiwf.ts install opencode
+# install-opencode.ps1 - thin delegate: node tools/aiwf.ts install opencode
 # ASCII-only.
 param([switch]$Check, [string]$Target = '', [switch]$KeepAgents)
 $ErrorActionPreference = 'Stop'

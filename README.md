@@ -21,11 +21,12 @@ aiwf install opencode --target . --with-sdlc
 
 ```powershell
 $b = irm https://raw.githubusercontent.com/ZhevlakovII/aiworkflow/main/bootstrap.ps1
+$b = $b.TrimStart([char]0xFEFF)
 & ([scriptblock]::Create($b)) -Yes
 aiwf install cursor --target . --with-sdlc
 ```
 
-Публичный CLI после bootstrap — **`aiwf`**, не относительный `node tools/aiwf.ts` из домашней папки. Подробности: [INSTALL.md](INSTALL.md).
+Публичный CLI после bootstrap — native **`aiwf`** (PATH shim → `~/.local/share/aiwf/bin/aiwf`), не относительный `node tools/aiwf.ts` из домашней папки. Node остаётся hard-prereq на setup. Подробности: [INSTALL.md](INSTALL.md).
 
 ## Продуктовое дерево (наш репо)
 

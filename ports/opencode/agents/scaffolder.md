@@ -1,24 +1,55 @@
 ---
 description: "DEPRECATED — retired from live mid-stage matrix for generation spec-roadmap. Kept for legacy sp-adr + scaffold lever only. Do not spawn on new default path. Invoke on scaffold stage only (paths/signatures/stub tests/DoD)."
 mode: "subagent"
-tools:
-  read: true
-  write: true
-  edit: true
-  grep: true
-  glob: true
-  bash: false
-  code_search: true
-  outline: true
-  callers: true
-  task: false
-  gated_commit: false
-  gated_push: false
-  gated_merge: false
-  design_worker: false
-  execute_worker: false
-  codex_worker: false
-  archive_spec: false
+permissions:
+  - action: "read"
+    resource: "*"
+    effect: "allow"
+  - action: "edit"
+    resource: "*"
+    effect: "allow"
+  - action: "grep"
+    resource: "*"
+    effect: "allow"
+  - action: "glob"
+    resource: "*"
+    effect: "allow"
+  - action: "shell"
+    resource: "*"
+    effect: "deny"
+  - action: "code_search"
+    resource: "*"
+    effect: "allow"
+  - action: "outline"
+    resource: "*"
+    effect: "allow"
+  - action: "callers"
+    resource: "*"
+    effect: "allow"
+  - action: "subagent"
+    resource: "*"
+    effect: "deny"
+  - action: "gated_commit"
+    resource: "*"
+    effect: "deny"
+  - action: "gated_push"
+    resource: "*"
+    effect: "deny"
+  - action: "gated_merge"
+    resource: "*"
+    effect: "deny"
+  - action: "design_worker"
+    resource: "*"
+    effect: "deny"
+  - action: "execute_worker"
+    resource: "*"
+    effect: "deny"
+  - action: "codex_worker"
+    resource: "*"
+    effect: "deny"
+  - action: "archive_spec"
+    resource: "*"
+    effect: "deny"
 ---
 
 # DEPRECATED / retired (generation: spec-roadmap)

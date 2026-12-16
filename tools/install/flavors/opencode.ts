@@ -32,20 +32,36 @@ export const OPENCODE_STATIC_PORT_AGENTS = [
   "aiwf-reason.md",
 ] as const;
 
-/** Overlay canon permission onto dest; bash is replaced wholesale (no stale deny keys). */
-export function mergeOpencodePermission(
-  canonPerm: Record<string, unknown>,
-  destPerm: Record<string, unknown>,
-): Record<string, unknown> {
-  const perm = { ...destPerm };
-  for (const [k, cv] of Object.entries(canonPerm)) {
-    if (k === "bash") {
-      perm.bash = cv;
-    } else {
-      perm[k] = cv;
-    }
-  }
-  return perm;
+export type OpencodePermissionRule = {
+  action: string;
+  resource: string;
+  effect: string;
+};
+
+function isPermissionRule(v: unknown): v is OpencodePermissionRule {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return false;
+  const o = v as Record<string, unknown>;
+  return typeof o.action === "string" && typeof o.resource === "string" && typeof o.effect === "string";
+}
+
+function asPermissionRules(v: unknown): OpencodePermissionRule[] {
+  if (!Array.isArray(v)) return [];
+  return v.filter(isPermissionRule);
+}
+
+/**
+ * Overlay canon V2 `permissions` onto dest.
+ * Canon owns every action it lists (shell wholesale — drops stale dest shell
+ * denies on re-sync). Dest-only actions (user custom) are preserved and kept
+ * before the canon block. Drops any leftover V1 shapes at the call site.
+ */
+export function mergeOpencodePermissions(
+  canonRules: OpencodePermissionRule[],
+  destRules: OpencodePermissionRule[],
+): OpencodePermissionRule[] {
+  const canonActions = new Set(canonRules.map((r) => r.action));
+  const kept = destRules.filter((r) => !canonActions.has(r.action));
+  return [...kept, ...canonRules];
 }
 
 function mergeOpencodeJson(
@@ -64,9 +80,11 @@ function mergeOpencodeJson(
       cfg = {};
     }
   }
-  const cperm = (canon.permission || {}) as Record<string, unknown>;
-  const perm = (cfg.permission || {}) as Record<string, unknown>;
-  cfg.permission = mergeOpencodePermission(cperm, perm);
+  const cperm = asPermissionRules(canon.permissions);
+  const dperm = asPermissionRules(cfg.permissions);
+  cfg.permissions = mergeOpencodePermissions(cperm, dperm);
+  // Drop deprecated V1 singular permission / bash object on sync.
+  delete cfg.permission;
   const instrPath = scoped ? ".opencode/AGENTS.md" : fwdAbs(agentsMdAbs);
   let instr = Array.isArray(cfg.instructions) ? [...(cfg.instructions as string[])] : [];
   if (
@@ -86,7 +104,7 @@ function mergeOpencodeJson(
     );
   } else {
     writeUtf8(jsonDst, json);
-    console.log("[sync] opencode.json (permission + instructions merged)");
+    console.log("[sync] opencode.json (permissions + instructions merged)");
   }
 }
 
